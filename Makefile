@@ -6,15 +6,18 @@ LDFLAGS  := -lm
 
 SRC := $(sort $(wildcard src/*.c))
 TESTS := $(sort $(wildcard tests/test_*.c))
+LONG_TESTS := $(sort $(wildcard tests/long_*.c))
 
 BUILD_DIR := build
 TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%,$(TESTS))
+LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%,$(LONG_TESTS))
 SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
+SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test san cov-run audit clean
+.PHONY: all test test-long san san-long cov-run audit clean
 
-all: $(TEST_BINS)
+all: $(TEST_BINS) $(LONG_BINS)
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
@@ -34,9 +37,21 @@ test: $(TEST_BINS)
 		./$$bin || exit 1; \
 	done
 
+test-long: $(LONG_BINS)
+	@for bin in $(LONG_BINS); do \
+		echo "--- Running $$bin (long) ---"; \
+		./$$bin || exit 1; \
+	done
+
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \
 		echo "--- Running $$bin (ASan+UBSan) ---"; \
+		./$$bin || exit 1; \
+	done
+
+san-long: $(SAN_LONG_BINS)
+	@for bin in $(SAN_LONG_BINS); do \
+		echo "--- Running $$bin (ASan+UBSan long) ---"; \
 		./$$bin || exit 1; \
 	done
 
@@ -48,7 +63,7 @@ cov-run: | $(BUILD_DIR)/cov
 		$(CC) $(COVFLAGS) -c $$s -o $(BUILD_DIR)/cov/$$base.o; \
 		objs="$$objs $(BUILD_DIR)/cov/$$base.o"; \
 	done; \
-	for t in $(TESTS); do \
+	for t in $(TESTS) $(LONG_TESTS); do \
 		tbase=$$(basename $$t .c); \
 		$(CC) $(COVFLAGS) $$t $$objs $(LDFLAGS) -o $(BUILD_DIR)/cov/$$tbase; \
 		./$(BUILD_DIR)/cov/$$tbase; \

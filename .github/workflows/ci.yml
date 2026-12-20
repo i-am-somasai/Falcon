@@ -22,8 +22,11 @@ jobs:
           chmod +x tools/fetch_refs.sh
           ./tools/fetch_refs.sh
 
-      - name: Run unit tests
+      - name: Run unit tests (fast)
         run: make test
+
+      - name: Run long keygen tests
+        run: make test-long
 
       - name: Run ASan and UBSan tests
         run: make san

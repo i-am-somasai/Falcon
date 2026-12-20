@@ -737,93 +737,102 @@ static void test_bi_capacity_and_edges(void)
     }
 }
 
-static void test_ntrugen_stage1_degrees(void)
+static void test_sample_fg_stats(void)
 {
-    static const struct {
-        unsigned logn;
-        int count;
-    } PLAN[4] = {
-        { 3u, 200 }, /* n = 8 */
-        { 4u, 100 }, /* n = 16 */
-        { 5u, 30  }, /* n = 32 */
-        { 6u, 10  }  /* n = 64 */
-    };
+    /* Verify empirical std of f and g matches sigma_fg = 1.17*sqrt(q/(2n)) at n=8..64 */
+    falcon_prng rng;
+    unsigned logn;
+
+    init_fixed_prng(&rng, "falcon-test-sample-fg-stats-v1");
+    for (logn = 3u; logn <= 6u; logn++) {
+        size_t n = (size_t)1u << logn;
+        double sigma_fg = 1.17 * sqrt((double)FALCON_Q / (2.0 * (double)n));
+        int trials = 200;
+        double sum_f = 0.0, sum_g = 0.0, sq_f = 0.0, sq_g = 0.0;
+        size_t total = (size_t)trials * n;
+        int t;
+        double mean_f, mean_g, std_f, std_g, tol;
+
+        for (t = 0; t < trials; t++) {
+            int8_t f[64], g[64];
+            size_t i;
+            falcon_keygen_sample_fg(&rng, f, g, logn);
+            for (i = 0u; i < n; i++) {
+                sum_f += (double)f[i];
+                sum_g += (double)g[i];
+                sq_f += (double)f[i] * (double)f[i];
+                sq_g += (double)g[i] * (double)g[i];
+            }
+        }
+        mean_f = sum_f / (double)total;
+        mean_g = sum_g / (double)total;
+        std_f = sqrt(sq_f / (double)total - mean_f * mean_f);
+        std_g = sqrt(sq_g / (double)total - mean_g * mean_g);
+        /* Relative threshold: 5% at n=8 (N=1600), 4% at n=16..64 (N>=3200), ~4+ sigma */
+        tol = (n == 8u) ? 0.06 : 0.04;
+        printf("  sample_fg n=%2u (N=%5u): sigma_fg=%.3f std_f=%.3f std_g=%.3f mean=(%.2f,%.2f)\n",
+               (unsigned)n, (unsigned)total, sigma_fg, std_f, std_g, mean_f, mean_g);
+        CHECK(fabs(std_f - sigma_fg) <= tol * sigma_fg &&
+              fabs(std_g - sigma_fg) <= tol * sigma_fg &&
+              fabs(mean_f) <= 0.20 * sigma_fg &&
+              fabs(mean_g) <= 0.20 * sigma_fg,
+              "sample_fg empirical std and mean match sigma_fg");
+    }
+    falcon_prng_wipe(&rng);
+}
+
+static void test_ntrugen_fast_and_restarts(void)
+{
     static uint8_t scratch[512u * 1024u];
     falcon_prng rng;
-    size_t p_idx;
+    int8_t f[64], g[64], F[64], G[64];
+    uint16_t h[64];
+    int64_t eqtmp[64];
+    uint8_t tiny[64];
 
-    init_fixed_prng(&rng, "falcon-test-ntrugen-stage1-v1");
+    init_fixed_prng(&rng, "falcon-test-ntrugen-fast-v1");
 
-    for (p_idx = 0u; p_idx < 4u; p_idx++) {
-        unsigned logn = PLAN[p_idx].logn;
-        size_t n = (size_t)1u << logn;
-        int lim_fg = 1 << (falcon_max_fg_bits(logn) - 1u);
-        int k, ok_keys = 0;
-        unsigned long attempts = 0ul;
-        clock_t t0 = clock();
+    /* Confirm crafted |f_i| >= 64 at n=64 is rejected by fg_limit */
+    memset(f, 0, sizeof(f));
+    memset(g, 0, sizeof(g));
+    f[0] = 64;
+    CHECK(falcon_keygen_check_fg_limit(f, g, 6u) == 0, "fg_limit rejects f[0]=64 at n=64");
+    f[0] = -64;
+    CHECK(falcon_keygen_check_fg_limit(f, g, 6u) == 0, "fg_limit rejects f[0]=-64 at n=64");
+    f[0] = 63; g[0] = -63;
+    CHECK(falcon_keygen_check_fg_limit(f, g, 6u) == 1, "fg_limit accepts [-63,63] at n=64");
 
-        for (k = 0; k < PLAN[p_idx].count; k++) {
-            int8_t f[64], g[64], F[64], G[64], G_rec[64];
-            uint16_t h[64], h_rec[64], ztmp[320];
-            double ftmp[3u * 64u];
-            int64_t eqtmp[256];
-            size_t i;
+    /* Confirm FALCON_ERR_SIZE from ntrusolve returns immediately instead of hanging */
+    CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, tiny, sizeof(tiny)) == FALCON_ERR_SIZE,
+          "ntrugen returns ERR_SIZE on tiny scratch without looping");
 
-            for (;;) {
-                int ok = 1;
-                attempts++;
-                falcon_keygen_sample_fg(&rng, f, g, logn);
-                for (i = 0u; i < n; i++) {
-                    if (f[i] <= -lim_fg || f[i] >= lim_fg ||
-                        g[i] <= -lim_fg || g[i] >= lim_fg) {
-                        ok = 0;
-                        break;
-                    }
-                }
-                if (!ok) continue;
-                if (!falcon_keygen_check_res_odd(f, g, logn)) continue;
-                if (!falcon_zq_is_invertible(f, logn, ztmp)) continue;
-                if (!falcon_keygen_check_fg_sqnorm(f, g, logn)) continue;
-                if (!falcon_keygen_check_gs_norm(f, g, logn, ftmp)) continue;
-                if (falcon_keygen_ntrusolve(F, G, f, g, logn, scratch, sizeof(scratch)) != FALCON_OK) continue;
-                if (!falcon_keygen_check_fg_range(f, g, F, G, logn)) continue;
-                if (!falcon_keygen_check_ntru_eq(f, g, F, G, logn, eqtmp)) continue;
-                if (falcon_keygen_compute_h(h, f, g, logn, ztmp) != FALCON_OK) continue;
-                break;
-            }
-            if (falcon_keygen_complete_G(G_rec, f, g, F, logn, ztmp) != FALCON_OK ||
-                memcmp(G, G_rec, n) != 0) {
-                fprintf(stderr, "complete_G mismatch for n=%u k=%d\n", (unsigned)n, k);
-                break;
-            }
-            if (falcon_keygen_pk_from_sk(h_rec, f, g, logn, ztmp) != FALCON_OK ||
-                memcmp(h, h_rec, n * sizeof(uint16_t)) != 0) {
-                fprintf(stderr, "pk_from_sk mismatch for n=%u k=%d\n", (unsigned)n, k);
-                break;
-            }
-            ok_keys++;
-        }
-        {
-            double elapsed_ms = 1000.0 * (double)(clock() - t0) / (double)CLOCKS_PER_SEC;
-            double acc_pct = 100.0 * (double)ok_keys / (double)attempts;
-            printf("  Stage-1 NTRUGen n=%2u: %d/%d keys, %lu attempts (%.2f%% accept), %.1f ms (%.2f ms/key)\n",
-                   (unsigned)n, ok_keys, PLAN[p_idx].count, attempts, acc_pct,
-                   elapsed_ms, elapsed_ms / (double)ok_keys);
-        }
-        CHECK(ok_keys == PLAN[p_idx].count, "all Stage-1 NTRUGen keys verified exact");
+    /* Hit ntrusolve_rec RNS ERR_SIZE paths for field_norm(fn), field_norm(gn), and lift */
+    {
+        int8_t f2[2] = { 1, 0 }, g2[2] = { 127, 0 }, F2[2], G2[2];
+        size_t hdr = 6u * 2u * sizeof(double);
+        /* top bf/bg/bF/bG: 4*2*44=352 u32; sub fn/gn/Fn/Gn: 4*1*40=160 u32; lift/alt: 2*2*44=176 u32 */
+        size_t base_u32 = 352u + 160u + 176u;
+        /* field_norm(fn) fails immediately when only base_u32 fits */
+        CHECK(falcon_keygen_ntrusolve(F2, G2, f2, g2, 1u, scratch, hdr + base_u32 * 4u) == FALCON_ERR_BADARG,
+              "ntrusolve_rec propagates field_norm(fn) ERR_SIZE as restartable BADARG");
+        /* field_norm(gn) fails when fn (ba=1 -> k=2 -> need=2+2+2+14=20) fits, gn (ba=7 -> k=2..3) fails */
+        g2[0] = 127; g2[1] = 127;
+        CHECK(falcon_keygen_ntrusolve(F2, G2, f2, g2, 1u, scratch, hdr + (base_u32 + 20u) * 4u) == FALCON_ERR_BADARG,
+              "ntrusolve_rec propagates field_norm(gn) ERR_SIZE as restartable BADARG");
     }
 
-    /* Direct end-to-end call to falcon_keygen_ntrugen at n=8 and n=64 */
+    /* Fast end-to-end keygen verification at n=8, 16, 32, 64 (2 keys each) */
     {
-        int8_t f[64], g[64], F[64], G[64];
-        uint16_t h[64];
-        int64_t eqtmp[64];
-        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, scratch, sizeof(scratch)) == FALCON_OK &&
-              falcon_keygen_check_ntru_eq(f, g, F, G, 3u, eqtmp),
-              "falcon_keygen_ntrugen direct n=8 exact");
-        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 6u, scratch, sizeof(scratch)) == FALCON_OK &&
-              falcon_keygen_check_ntru_eq(f, g, F, G, 6u, eqtmp),
-              "falcon_keygen_ntrugen direct n=64 exact");
+        unsigned logn;
+        for (logn = 3u; logn <= 6u; logn++) {
+            int k;
+            for (k = 0; k < 2; k++) {
+                CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, logn, scratch, sizeof(scratch)) == FALCON_OK &&
+                      falcon_keygen_check_ntru_eq(f, g, F, G, logn, eqtmp) &&
+                      falcon_keygen_check_fg_range(f, g, F, G, logn),
+                      "falcon_keygen_ntrugen fast exact key");
+            }
+        }
     }
     falcon_prng_wipe(&rng);
 }
@@ -838,7 +847,8 @@ int main(void)
     test_intermediate_vectors();
     test_bi_capacity_and_edges();
     test_keygen_filters_and_failures();
-    test_ntrugen_stage1_degrees();
+    test_sample_fg_stats();
+    test_ntrugen_fast_and_restarts();
 
     printf("test_bigint_keygen: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;

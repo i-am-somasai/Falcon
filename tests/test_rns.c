@@ -114,13 +114,13 @@ static int oracle_mul_mod_phi(falcon_bi *dst, const falcon_bi *a,
 static int oracle_field_norm(falcon_bi *dst, const falcon_bi *a,
                              unsigned logn, uint32_t *sc, size_t sc_cap)
 {
+    static falcon_bi ae[512], ao[512], sq0[512], sq1[512];
     size_t n = (size_t)1u << logn;
     size_t hn = n >> 1u;
     size_t lcap = dst[0].cap;
     size_t i, off = 0u;
-    falcon_bi ae[32], ao[32], sq0[32], sq1[32];
 
-    if (hn > 32u || sc_cap < 4u * hn * lcap) return FALCON_ERR_SIZE;
+    if (hn > 512u || sc_cap < 4u * hn * lcap) return FALCON_ERR_SIZE;
     for (i = 0u; i < hn; i++) {
         falcon_bi_init(&ae[i],  sc + off, lcap); off += lcap;
         falcon_bi_init(&ao[i],  sc + off, lcap); off += lcap;
@@ -455,6 +455,101 @@ static void test_rns_vs_schoolbook_oracle(void)
               "RNS mul rejects operand overflow > max primes");
         CHECK(falcon_rns_bipoly_field_norm(c, a, 1u, rns_sc, sizeof(rns_sc) / sizeof(rns_sc[0])) == FALCON_ERR_SIZE,
               "RNS field_norm rejects operand overflow > max primes");
+
+        /* Undersized dst (cap=1 when true product/field_norm needs >=2 limbs) -> ERR_SIZE */
+        {
+            uint32_t tiny_c[2][1];
+            falcon_bi ct[2];
+            la[0][0] = FALCON_BI_MASK; a[0].len = 1u; a[0].sign = 1;
+            lb[0][0] = FALCON_BI_MASK; b[0].len = 1u; b[0].sign = 1;
+            falcon_bi_init(&ct[0], tiny_c[0], 1u);
+            falcon_bi_init(&ct[1], tiny_c[1], 1u);
+            CHECK(falcon_rns_bipoly_mul_mod_phi(ct, a, b, 1u, rns_sc, sizeof(rns_sc) / sizeof(rns_sc[0])) == FALCON_ERR_SIZE,
+                  "RNS mul rejects undersized dst");
+            CHECK(falcon_rns_bipoly_field_norm(ct, a, 1u, rns_sc, sizeof(rns_sc) / sizeof(rns_sc[0])) == FALCON_ERR_SIZE,
+                  "RNS field_norm rejects undersized dst");
+        }
+    }
+}
+
+static void test_rns_vs_oracle_high_degrees(void)
+{
+    static uint32_t la[1024][8], lb[1024][8], lr[1024][20], ls[1024][20];
+    static falcon_bi a[1024], b[1024], c_rns[1024], c_sb[1024];
+    static uint32_t rns_sc[1024u * 32u + 8192u];
+    static uint32_t sb_sc[2048u * 24u];
+    uint64_t rng = 0xD15EA5E01234ABCDULL;
+    unsigned logn;
+
+    for (logn = 7u; logn <= 10u; logn++) {
+        size_t n = (size_t)1u << logn;
+        size_t hn = n >> 1u;
+        int trial, trials = (logn == 10u) ? 3 : 4;
+        int bad_mul = 0, bad_fn = 0;
+
+        for (trial = 0; trial < trials; trial++) {
+            size_t i, j;
+            for (i = 0u; i < n; i++) {
+                falcon_bi_init(&a[i], la[i], 8u);
+                falcon_bi_init(&b[i], lb[i], 8u);
+                falcon_bi_init(&c_rns[i], lr[i], 20u);
+                falcon_bi_init(&c_sb[i], ls[i], 20u);
+            }
+            if (trial == 0) {
+                /* Extreme: all max positive 4-limb (124-bit) coefficients */
+                for (i = 0u; i < n; i++) {
+                    for (j = 0u; j < 4u; j++) { la[i][j] = FALCON_BI_MASK; lb[i][j] = FALCON_BI_MASK; }
+                    a[i].len = 4u; a[i].sign = 1;
+                    b[i].len = 4u; b[i].sign = 1;
+                }
+            } else if (trial == 1) {
+                /* Extreme: max negative vs alternating signs */
+                for (i = 0u; i < n; i++) {
+                    for (j = 0u; j < 4u; j++) { la[i][j] = FALCON_BI_MASK; lb[i][j] = FALCON_BI_MASK; }
+                    a[i].len = 4u; a[i].sign = -1;
+                    b[i].len = 4u; b[i].sign = (i & 1u) ? -1 : 1;
+                }
+            } else {
+                /* Random 4..6 limb signed coefficients */
+                for (i = 0u; i < n; i++) {
+                    fill_rand_bi(&a[i], &rng, 6u, 1);
+                    fill_rand_bi(&b[i], &rng, 6u, 1);
+                }
+            }
+
+            if (falcon_rns_bipoly_mul_mod_phi(c_rns, a, b, logn, rns_sc,
+                                              sizeof(rns_sc) / sizeof(rns_sc[0])) != FALCON_OK ||
+                oracle_mul_mod_phi(c_sb, a, b, logn, sb_sc,
+                                   sizeof(sb_sc) / sizeof(sb_sc[0])) != FALCON_OK) {
+                bad_mul++;
+                break;
+            }
+            for (i = 0u; i < n; i++) {
+                if (falcon_bi_cmp(&c_rns[i], &c_sb[i]) != 0) {
+                    fprintf(stderr, "High-deg RNS mul mismatch logn=%u trial=%d i=%u\n",
+                            logn, trial, (unsigned)i);
+                    bad_mul++;
+                    break;
+                }
+            }
+            if (falcon_rns_bipoly_field_norm(c_rns, a, logn, rns_sc,
+                                             sizeof(rns_sc) / sizeof(rns_sc[0])) != FALCON_OK ||
+                oracle_field_norm(c_sb, a, logn, sb_sc,
+                                  sizeof(sb_sc) / sizeof(sb_sc[0])) != FALCON_OK) {
+                bad_fn++;
+                break;
+            }
+            for (i = 0u; i < hn; i++) {
+                if (falcon_bi_cmp(&c_rns[i], &c_sb[i]) != 0) {
+                    fprintf(stderr, "High-deg RNS field_norm mismatch logn=%u trial=%d i=%u\n",
+                            logn, trial, (unsigned)i);
+                    bad_fn++;
+                    break;
+                }
+            }
+        }
+        CHECK(bad_mul == 0, "RNS mul matches oracle at high logn (7..10)");
+        CHECK(bad_fn == 0, "RNS field_norm matches oracle at high logn (7..10)");
     }
 }
 
@@ -464,6 +559,7 @@ int main(void)
     test_rns_scalar_and_ntt();
     test_needed_primes_and_crt();
     test_rns_vs_schoolbook_oracle();
+    test_rns_vs_oracle_high_degrees();
 
     printf("test_rns: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;

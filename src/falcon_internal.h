@@ -228,6 +228,7 @@ int falcon_rns_bipoly_field_norm(falcon_bi *dst, const falcon_bi *a,
  * Key generation (Algorithms 4-7, Sections 3.8, 3.11.5, 4.4).
  */
 unsigned falcon_max_fg_bits(unsigned logn);
+int falcon_keygen_check_fg_limit(const int8_t *f, const int8_t *g, unsigned logn);
 void falcon_keygen_sample_fg(falcon_prng *rng, int8_t *f, int8_t *g, unsigned logn);
 int falcon_keygen_check_res_odd(const int8_t *f, const int8_t *g, unsigned logn);
 int falcon_keygen_check_fg_sqnorm(const int8_t *f, const int8_t *g, unsigned logn);

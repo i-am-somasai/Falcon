@@ -21,6 +21,21 @@ unsigned falcon_max_fg_bits(unsigned logn)
     return 8u;
 }
 
+int falcon_keygen_check_fg_limit(const int8_t *f, const int8_t *g, unsigned logn)
+{
+    size_t n = (size_t)1u << logn;
+    int lim_fg = 1 << (falcon_max_fg_bits(logn) - 1u);
+    size_t i;
+
+    for (i = 0u; i < n; i++) {
+        if (f[i] <= -lim_fg || f[i] >= lim_fg ||
+            g[i] <= -lim_fg || g[i] >= lim_fg) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /*
  * eq. (3.29), p. 34: sample each coefficient of f, g as the sum of 4096/n
  * independent samples from SamplerZ(0, sigma*).
@@ -308,8 +323,11 @@ static size_t depth_limb_cap(unsigned logn)
 }
 
 /*
- * Recursive Stage-1 NTRUSolve (Algorithm 6, p. 35) using caller-provided
- * uint32_t scratch arena (zero heap allocation).
+ * Recursive NTRUSolve (Algorithm 6, p. 35) using caller-provided uint32_t
+ * scratch arena (zero heap allocation).
+ * Recursion depth: logn + 1 frames (max 11 for Falcon-1024; 7 for logn=6).
+ * Stack per frame: falcon_bi descriptor arrays only (limbs live in scratch).
+ * Calls falcon_rns_ntt/intt (non-recursive, 4096 bytes stack each).
  */
 static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
                          const falcon_bi *f, const falcon_bi *g,
@@ -514,29 +532,25 @@ int falcon_keygen_ntrugen(falcon_prng *rng, int8_t *f, int8_t *g,
                           int8_t *F, int8_t *G, uint16_t *h,
                           unsigned logn, void *scratch, size_t sc_len)
 {
-    size_t n = (size_t)1u << logn;
     double ftmp[3u * 64u];
     uint16_t ztmp[3u * 64u];
     int64_t eqtmp[64u];
-    int lim_fg = 1 << (falcon_max_fg_bits(logn) - 1u);
-    size_t i;
 
     for (;;) {
-        int ok = 1;
+        int rc;
         falcon_keygen_sample_fg(rng, f, g, logn);
-        for (i = 0u; i < n; i++) {
-            if (f[i] <= -lim_fg || f[i] >= lim_fg ||
-                g[i] <= -lim_fg || g[i] >= lim_fg) {
-                ok = 0;
-                break;
-            }
-        }
-        if (!ok) continue;
+        if (!falcon_keygen_check_fg_limit(f, g, logn)) continue;
         if (!falcon_keygen_check_res_odd(f, g, logn)) continue;
         if (!falcon_zq_is_invertible(f, logn, ztmp)) continue;
         if (!falcon_keygen_check_fg_sqnorm(f, g, logn)) continue;
         if (!falcon_keygen_check_gs_norm(f, g, logn, ftmp)) continue;
-        if (falcon_keygen_ntrusolve(F, G, f, g, logn, scratch, sc_len) != FALCON_OK) continue;
+        rc = falcon_keygen_ntrusolve(F, G, f, g, logn, scratch, sc_len);
+        if (rc == FALCON_ERR_SIZE) {
+            return FALCON_ERR_SIZE;
+        }
+        if (rc != FALCON_OK) {
+            continue; /* Restart on BADARG (gcd!=1) or INTERNAL (Reduce/range). */
+        }
         if (!falcon_keygen_check_fg_range(f, g, F, G, logn)) continue;
         if (!falcon_keygen_check_ntru_eq(f, g, F, G, logn, eqtmp)) continue;
         if (falcon_keygen_compute_h(h, f, g, logn, ztmp) != FALCON_OK) continue;

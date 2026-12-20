@@ -65,6 +65,7 @@ static unsigned bitrev_n(unsigned x, unsigned bits)
 /*
  * Forward Cooley-Tukey negacyclic NTT mod (x^n + 1, p), 0 <= logn <= 10.
  * Twiddles are computed from the primitive 2048th root in Montgomery domain.
+ * Stack usage: 4096 bytes for pows[1024] (plus scalar locals; non-recursive).
  */
 void falcon_rns_ntt(uint32_t *a, unsigned logn, size_t prime_idx)
 {
@@ -106,6 +107,7 @@ void falcon_rns_ntt(uint32_t *a, unsigned logn, size_t prime_idx)
 
 /*
  * Inverse Gentleman-Sande negacyclic NTT mod (x^n + 1, p), 0 <= logn <= 10.
+ * Stack usage: 4096 bytes for ipows[1024] (plus scalar locals; non-recursive).
  */
 void falcon_rns_intt(uint32_t *a, unsigned logn, size_t prime_idx)
 {
