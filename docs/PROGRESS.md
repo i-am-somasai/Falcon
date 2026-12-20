@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 1 addendum & Phase 2 complete — awaiting review before Phase 3)
+Last updated: 2026-12-20 (Phase 3 complete — awaiting review before Phase 4)
 
 ## Phase Status
 
@@ -9,7 +9,8 @@ Last updated: 2026-12-20 (Phase 1 addendum & Phase 2 complete — awaiting revie
 | 0 | Download spec, extract text, `SPEC_NOTES.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md` | **DONE (approved)** | N/A (no C code yet) | Revised per Q1–Q5 & empirical `BaseSampler`/keygen checks |
 | 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | Ref C PRNG refill/tail-drop vectors added; 52/52 tests pass |
 | 2 | `zq` + NTT | **DONE (awaiting review)** | **PASS (100.00% cov)** | 40/40 tests pass (normal & ASan+UBSan); `zq_tables.h` generated |
-| 3 | `fft` | Ready — awaiting go-ahead | — | — |
+| 3 | `fft` | **DONE (awaiting review)** | **PASS (100.00% cov)** | 36/36 tests pass (normal & ASan+UBSan); `fft_tables.h` generated |
+| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Ready — awaiting go-ahead | — | — |
 | 3 | `fft` | Pending | — | — |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |
 | 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Pending | — | — |
@@ -48,7 +49,16 @@ Last updated: 2026-12-20 (Phase 1 addendum & Phase 2 complete — awaiting revie
 
 ## Next Step
 
-Waiting for user review of **Phase 2 (`zq` + NTT)** and go-ahead for **Phase 3 (`fft`)**.
+Waiting for user review of **Phase 3 (`fft`)** and decision on `falcon_mq_pow` before starting **Phase 4 (`gauss` samplers)**.
+
+## Phase 3 Log
+- Extended `tools/gen_tables.py` to generate `src/fft_tables.h` (1024 IEEE 754 binary64 hex-literal twiddles for `exp(i*pi*bitrev10(k)/1024)` with unit-modulus self-checks).
+- Wrote `tests/test_fft.c` first with written IEEE 754 forward error analysis justifying every tolerance (`TOL_RT = 1e-10`, `TOL_ALG = 1e-9`, `TOL_DIV = 1e-9`, `TOL_ORACLE = 1e-11`) and layout converter `convert_falcon_py_n8_to_sc` (`py_idx = {0, 1, 3, 2}`).
+- Implemented all 20 functions in `src/fft.c` (`falcon_fft`, `ifft`, `split`, `merge`, `add`, `sub`, `neg`, `adj`, `mul`, `mul_adj`, `mul_selfadj`, `mul_const`, `div`, `invnorm2`, `add_mul_adj_self`, `ldl_mv`, `from_i8`, `from_u16`, `round_to_i64`, `round_to_i16`).
+- `make test`: `test_fft` 36/36, `test_shake_prng_drbg` 52/52, `test_zq` 40/40 passed.
+- `make san` (ASan + UBSan): all 128 assertions passed.
+- `make audit`: PASS — 648/648 lines (100.00%), 54/54 declared functions defined, 0 forbidden tokens, 0 skipped tests, 0 uncovered functions.
+- **Finding on `falcon_mq_pow`:** no production caller exists in Falcon (`falcon_mq_inv` uses the fixed 18-multiplication addition chain for `q - 2 = 12287`). Recommend moving `falcon_mq_pow` into `tests/test_zq.c` (removing it from `src/zq.c` and `src/falcon_internal.h`) before Phase 7's `AUDIT_STRICT_CALLERS=1` gate.
 
 ## Phase 1 Addendum & Phase 2 Log
 - Compiled `tools/gen_ref_prng_vectors.c` against `refs/falcon-impl/Falcon-impl-20211101/{shake.c,rng.c}` and added 8 cross-check assertions (`ptr = 502, 503, 510, 511, 512`, plus 70 interleaved `get_u64`/`get_u8` draws) to `tests/test_shake_prng_drbg.c`.
