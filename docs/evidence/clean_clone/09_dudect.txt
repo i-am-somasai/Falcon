@@ -1,0 +1,28 @@
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/dudect.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/dudect
+taskset -c 0 ./build/dudect
+dudect: N=1000000 measurements/run, 3 runs/target, strict |t|<4.5, pos_ctrl |t|>10.0
+  pos_ctrl_leaky_cmp         run 1 (N=1000000): max|t| = 110580.211 [PASS]
+  pos_ctrl_leaky_cmp         run 2 (N=1000000): max|t| = 166334.302 [PASS]
+  pos_ctrl_leaky_cmp         run 3 (N=1000000): max|t| = 110441.984 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 1 (N=1000000): max|t| =   1.257 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 2 (N=1000000): max|t| =   0.598 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 3 (N=1000000): max|t| =   0.586 [PASS]
+  base_sampler_zero_vs_rand  run 1 (N=1000000): max|t| =   0.851 [PASS]
+  base_sampler_zero_vs_rand  run 2 (N=1000000): max|t| =   1.422 [PASS]
+  base_sampler_zero_vs_rand  run 3 (N=1000000): max|t| =   0.646 [PASS]
+  base_sampler_ones_vs_rand  run 1 (N=1000000): max|t| =   0.478 [PASS]
+  base_sampler_ones_vs_rand  run 2 (N=1000000): max|t| =   0.666 [PASS]
+  base_sampler_ones_vs_rand  run 3 (N=1000000): max|t| =   0.810 [PASS]
+  approx_exp_fixed_vs_rand   run 1 (N=1000000): max|t| =   0.826 [PASS]
+  approx_exp_fixed_vs_rand   run 2 (N=1000000): max|t| =   1.859 [PASS]
+  approx_exp_fixed_vs_rand   run 3 (N=1000000): max|t| =   0.953 [PASS]
+  sk_encode_512_success      run 1 (N=1000000): max|t| =   2.258 [PASS]
+  sk_encode_512_success      run 2 (N=1000000): max|t| =   1.469 [PASS]
+  sk_encode_512_success      run 3 (N=1000000): max|t| =   2.049 [PASS]
+  sk_decode_512_success      run 1 (N=1000000): max|t| =   1.052 [PASS]
+  sk_decode_512_success      run 2 (N=1000000): max|t| =   1.075 [PASS]
+  sk_decode_512_success      run 3 (N=1000000): max|t| =   2.357 [PASS]
+  sampler_z_info             run 1 (N=1000000): max|t| =   1.056 [INFO]
+  sampler_z_info             run 2 (N=1000000): max|t| =   0.885 [INFO]
+  sampler_z_info             run 3 (N=1000000): max|t| =   1.304 [INFO]
+sink=13866318967876594989

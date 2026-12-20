@@ -1,0 +1,18 @@
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc -DFALCON_TEST_PARAMS tests/params_api_test.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/params_api_test
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc -DFALCON_TEST_PARAMS tests/params_api_test.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/params_api_test_san
+./build/params_api_test
+  FALCON_TEST_PARAMS logn=3 (n=8): pk=15 sk=25 sig=52 sm=89 OK
+  FALCON_TEST_PARAMS logn=4 (n=16): pk=29 sk=49 sig=63 sm=99 OK
+  FALCON_TEST_PARAMS logn=5 (n=32): pk=57 sk=97 sig=82 sm=117 OK
+  FALCON_TEST_PARAMS logn=6 (n=64): pk=113 sk=177 sig=122 sm=154 OK
+  FALCON_TEST_PARAMS logn=7 (n=128): pk=225 sk=353 sig=200 sm=232 OK
+  FALCON_TEST_PARAMS logn=8 (n=256): pk=449 sk=641 sig=356 sm=385 OK
+params_api_test: 72 passed, 0 failed
+./build/params_api_test_san
+  FALCON_TEST_PARAMS logn=3 (n=8): pk=15 sk=25 sig=52 sm=89 OK
+  FALCON_TEST_PARAMS logn=4 (n=16): pk=29 sk=49 sig=63 sm=99 OK
+  FALCON_TEST_PARAMS logn=5 (n=32): pk=57 sk=97 sig=82 sm=117 OK
+  FALCON_TEST_PARAMS logn=6 (n=64): pk=113 sk=177 sig=122 sm=154 OK
+  FALCON_TEST_PARAMS logn=7 (n=128): pk=225 sk=353 sig=200 sm=232 OK
+  FALCON_TEST_PARAMS logn=8 (n=256): pk=449 sk=641 sig=356 sm=385 OK
+params_api_test: 72 passed, 0 failed

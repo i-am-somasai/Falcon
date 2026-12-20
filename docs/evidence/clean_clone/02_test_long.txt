@@ -1,0 +1,72 @@
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/long_keygen.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/long_keygen
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/long_keygen_5c.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/long_keygen_5c
+--- Running build/long_keygen (long) ---
+  NTRUGen n= 8: 200/200 keys, 3769 att (5.31%), 5535.7 ms (27.68 ms/key)
+    restarts: fglim=0 res=2868 inv=0 sqn=381 gs=276 ns_bad=42 ns_int=2 fgrng=0 eq=0 h=0
+  NTRUGen n=16: 100/100 keys, 1952 att (5.12%), 2873.2 ms (28.73 ms/key)
+    restarts: fglim=0 res=1480 inv=0 sqn=212 gs=155 ns_bad=5 ns_int=0 fgrng=0 eq=0 h=0
+  NTRUGen n=32: 30/30 keys, 634 att (4.73%), 935.9 ms (31.20 ms/key)
+    restarts: fglim=0 res=484 inv=0 sqn=68 gs=51 ns_bad=1 ns_int=0 fgrng=0 eq=0 h=0
+  NTRUGen n=64: 10/10 keys, 126 att (7.94%), 190.4 ms (19.04 ms/key)
+    restarts: fglim=0 res=90 inv=0 sqn=17 gs=9 ns_bad=0 ns_int=0 fgrng=0 eq=0 h=0
+long_keygen: 8 passed, 0 failed
+--- Running build/long_keygen_5c (long) ---
+
+=== sample_fg std/mean check at n=512, 1024 (4 SE thresholds) ===
+  n= 512 (N=102400): sigma=4.0532 std=(4.0532, 4.0431) +/- 0.0358 | mean=(0.0097, -0.0133) +/- 0.0507
+  n=1024 (N=204800): sigma=2.8660 std=(2.8639, 2.8636) +/- 0.0179 | mean=(0.0105, -0.0031) +/- 0.0253
+
+=== Filter-only pass rates: Falcon-512 (20000 attempts, no NTRUSolve) ===
+  fg_limit     : 20000 / 20000 (100.00%)
+  res_odd      :  5021 / 20000 (25.11% of prior)
+  invertible   :  4820 / 5021 (96.00% of prior)
+  fg_sqnorm    :  2421 / 4820 (50.23% of prior)
+  gs_norm      :   482 / 2421 (19.91% of prior)
+  combined pass:   482 / 20000 (2.41%)
+
+=== Filter-only pass rates: Falcon-1024 (20000 attempts, no NTRUSolve) ===
+  fg_limit     : 19997 / 20000 (99.98%)
+  res_odd      :  4939 / 19997 (24.70% of prior)
+  invertible   :  4554 / 4939 (92.20% of prior)
+  fg_sqnorm    :  2322 / 4554 (50.99% of prior)
+  gs_norm      :   309 / 2322 (13.31% of prior)
+  combined pass:   309 / 20000 (1.54%)
+
+=== Phase 5c: Falcon-512 (60 keys, scratch=1048576 bytes) ===
+  keys: 60/60, attempts: 2763 (2.17% accept), canary_err: 0
+  scratch high-water mark: 451620 / 1048576 bytes (43.1%)
+  time/key: mean=115.45 ms, min=48.01 ms, max=348.45 ms
+  profile (total ms over 60 keys): sample_fg=4071.1 filters=10.5 ntrusolve=1427.0 compute_h=3.6
+  ntrusolve replay breakdown (ms): field_norm=74.0 binary_gcd=124.7 lift=215.3 reduce=954.5 (eq_bitlen_steps=1)
+  depth  max_fg (mean +/- std, max)    max_FG (mean +/- std, max)
+    0       4.08 +/-  0.28 (    5)      19.30 +/-  0.46 (   20)
+    1      11.02 +/-  0.13 (   12)      38.58 +/-  0.49 (   39)
+    2      24.63 +/-  0.48 (   25)      76.77 +/-  0.88 (   79)
+    3      50.70 +/-  0.61 (   52)     152.17 +/-  1.71 (  157)
+    4     101.68 +/-  1.06 (  104)     301.40 +/-  2.75 (  308)
+    5     201.72 +/-  1.96 (  206)     596.10 +/-  3.99 (  606)
+    6     399.37 +/-  3.41 (  408)    1182.35 +/-  6.56 ( 1198)
+    7     790.27 +/-  4.78 (  803)    2350.25 +/- 11.69 ( 2378)
+    8    1570.12 +/-  9.42 ( 1597)    4706.18 +/- 22.54 ( 4762)
+    9    3140.07 +/- 18.80 ( 3194)    3152.33 +/- 18.99 ( 3207)
+
+=== Phase 5c: Falcon-1024 (30 keys, scratch=1572864 bytes) ===
+  keys: 30/30, attempts: 2272 (1.32% accept), canary_err: 0
+  scratch high-water mark: 791916 / 1572864 bytes (50.3%)
+  time/key: mean=298.20 ms, min=179.52 ms, max=491.20 ms
+  profile (total ms over 30 keys): sample_fg=3369.0 filters=16.7 ntrusolve=2884.5 compute_h=3.7
+  ntrusolve replay breakdown (ms): field_norm=121.2 binary_gcd=228.6 lift=387.0 reduce=1877.8 (eq_bitlen_steps=3)
+  depth  max_fg (mean +/- std, max)    max_FG (mean +/- std, max)
+    0       4.00 +/-  0.00 (    4)      19.70 +/-  0.46 (   20)
+    1      11.00 +/-  0.00 (   11)      38.87 +/-  0.43 (   40)
+    2      24.03 +/-  0.18 (   25)      77.30 +/-  0.82 (   79)
+    3      50.60 +/-  0.61 (   52)     152.83 +/-  1.27 (  155)
+    4     101.83 +/-  1.10 (  104)     302.77 +/-  2.36 (  307)
+    5     202.10 +/-  2.06 (  206)     598.77 +/-  3.33 (  606)
+    6     400.73 +/-  2.05 (  405)    1187.73 +/-  4.01 ( 1196)
+    7     793.40 +/-  3.79 (  801)    2361.30 +/-  7.98 ( 2377)
+    8    1576.30 +/-  5.97 ( 1590)    4703.27 +/- 12.56 ( 4722)
+    9    3137.87 +/-  9.69 ( 3162)    9405.47 +/- 23.71 ( 9441)
+   10    6275.60 +/- 19.32 ( 6324)    6287.53 +/- 19.74 ( 6336)
+
+long_keygen_5c: 10 passed, 0 failed

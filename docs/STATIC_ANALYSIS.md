@@ -37,9 +37,12 @@ Result: **0 findings** across all 14 source files.
 
 ## Remaining Uncovered Lines in `src/`
 
-`src/aes256_ctr_drbg.c`, `src/bigint.c`, `src/codec.c`, `src/ffldl.c`, `src/fft.c`, `src/gauss.c`, `src/prng.c`, `src/rns.c`, `src/shake256.c`, `src/verify.c`, and `src/zq.c` are all at **100.00%** line coverage (the 6 unreachable `acc_len > 0` partial-byte blocks and 3 redundant inner length checks in `src/codec.c` were removed in Stage A).
+`src/aes256_ctr_drbg.c`, `src/codec.c`, `src/ffldl.c`, `src/fft.c`, `src/gauss.c`, `src/prng.c`, `src/rns.c`, `src/shake256.c`, `src/verify.c`, and `src/zq.c` are all at **100.00%** line coverage (the 6 unreachable `acc_len > 0` partial-byte blocks and 3 redundant inner length checks in `src/codec.c` were removed in Stage A).
 
-Only 10 defensive guard lines remain uncovered across 3 files:
+Only 12 defensive/symmetry lines remain uncovered across 4 files (`2372/2384 = 99.50%`):
+
+### `src/bigint.c` (318/319 = 99.69%)
+- Line `243`: `bz++;` — skips trailing zero limbs in operand `b` of `falcon_bi_mul` (symmetry guard; shifted Babai factors are always passed as operand `a`).
 
 ### `src/falcon.c` (224/226 = 99.12%)
 - Line `198`: `falcon_memzero(esk, sizeof(*esk));` — defensive wipe if `falcon_ffldl_expand_sk` fails after `falcon_sk_decode` has already succeeded and verified `f` is invertible mod `q`.

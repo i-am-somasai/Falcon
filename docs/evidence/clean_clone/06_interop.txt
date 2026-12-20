@@ -1,0 +1,20 @@
+gcc -O2 -Irefs/falcon-impl/Falcon-impl-20211101 tools/ref_tool.c refs/falcon-impl/Falcon-impl-20211101/codec.c refs/falcon-impl/Falcon-impl-20211101/common.c refs/falcon-impl/Falcon-impl-20211101/falcon.c refs/falcon-impl/Falcon-impl-20211101/fft.c refs/falcon-impl/Falcon-impl-20211101/fpr.c refs/falcon-impl/Falcon-impl-20211101/keygen.c refs/falcon-impl/Falcon-impl-20211101/rng.c refs/falcon-impl/Falcon-impl-20211101/shake.c refs/falcon-impl/Falcon-impl-20211101/sign.c refs/falcon-impl/Falcon-impl-20211101/vrfy.c -lm -o build/ref_tool
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tools/kat_interop.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/kat_interop
+=== [1/3] Full Round-3 KAT check & byte-exact signing ===
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+=== [2/3] Bidirectional KAT-key signing/verification (100 msgs x 2 degrees x 2 directions) ===
+our dump-kat-oursign (logn=9): signed 100 KAT entries
+ref batch-verify (logn=9): 100/100 our signatures verified (tamper rejected)
+our dump-kat-oursign (logn=10): signed 100 KAT entries
+ref batch-verify (logn=10): 100/100 our signatures verified (tamper rejected)
+ref batch-sign-kat (logn=9): signed 100 KAT entries
+our verify-bundle (logn=9): 100/100 ref signatures verified (tamper rejected)
+ref batch-sign-kat (logn=10): signed 100 KAT entries
+our verify-bundle (logn=10): 100/100 ref signatures verified (tamper rejected)
+=== [3/3] Cross-keygen interop (512 & 1024) ===
+  logn=9: our keygen -> ref sign -> both verify OK
+  logn=9: ref keygen -> our sign -> both verify OK
+  logn=10: our keygen -> ref sign -> both verify OK
+  logn=10: ref keygen -> our sign -> both verify OK
+INTEROP PASSED

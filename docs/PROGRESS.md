@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 9 complete — awaiting review before Phase 10)
+Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verification & push)
 
 ## Phase Status
 
@@ -17,9 +17,9 @@ Last updated: 2026-12-20 (Phase 9 complete — awaiting review before Phase 10)
 | 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
 | 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (approved + cleanup `14384c2`)** | **PASS (99.51% cov)** | 220/220 `falcon.py` sigs; cross-key reject; 5 unused removed |
 | 8 | `verify` + `codec` + public API | **DONE (approved + cleanup `cad283b`)** | **PASS (99.16% cov, strict)** | 200/200 KATs NTRU eq; scratch align; `test-params` CI |
-| 9 | KAT harness + reference interop | **DONE (awaiting review)** | **PASS (99.16% cov, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
-| 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
-| 11 | Final spec-by-spec audit + `README.md` + `DESIGN.md` | Pending | — | — |
+| 9 | KAT harness + reference interop | **DONE (approved `74d06e4`)** | **PASS (99.16% cov, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
+| 10 (A–D) | Cleanup, benchmarks, `dudect`, fuzzing (`80M`), diff-verify (`400k`) | **DONE (`c721a88`..`f8be0c5`)** | **PASS (99.50% cov, strict)** | Fixed `trim_i8_decode` leak; 0 crashes; 0 diff disagree |
+| 11 (E–F) | Docs, `trace_check.py`, clean-clone DoD, `FINAL_REPORT.md` | **DONE** | **PASS (99.50% cov, 38/38 trace)** | Clean clone `322565b` passed all 10 targets |
 
 ## Approved Decisions
 
@@ -49,7 +49,7 @@ Last updated: 2026-12-20 (Phase 9 complete — awaiting review before Phase 10)
 
 ## Next Step
 
-Waiting for user review of **Phase 9 (KAT harness + reference interop)** and go-ahead for **Phase 10 (benchmarks + `dudect` + fuzzing ≥10M execs)**.
+All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`docs/evidence/clean_clone/`). Ready for user inspection and push. See [docs/FINAL_REPORT.md](FINAL_REPORT.md).
 
 ## Phase 9 Log
 - Added standalone reference interop binary `tools/ref_tool.c` (linked ONLY against `refs/falcon-impl/Falcon-impl-20211101`) and our driver `tools/kat_interop.c` (linked ONLY against `src/`), orchestrated via `tools/run_interop.sh` and `make interop`.

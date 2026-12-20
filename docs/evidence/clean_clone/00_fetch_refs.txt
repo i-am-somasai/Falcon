@@ -1,0 +1,16 @@
+source_commit: 322565b72f9ad21411e4722a609bff658e7c9ac9
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+date: 2026-12-20T22:45:25+05:30
+=== tools/fetch_refs.sh ===
+Downloading https://falcon-sign.info/falcon.pdf -> /tmp/falcon_clean_clone.fIVvbz/repo/refs/falcon.pdf
+Verified SHA-256: /tmp/falcon_clean_clone.fIVvbz/repo/refs/falcon.pdf
+Downloading https://falcon-sign.info/falcon-round3.zip -> /tmp/falcon_clean_clone.fIVvbz/repo/refs/falcon-round3.zip
+Verified SHA-256: /tmp/falcon_clean_clone.fIVvbz/repo/refs/falcon-round3.zip
+Downloading https://falcon-sign.info/Falcon-impl-20211101.zip -> /tmp/falcon_clean_clone.fIVvbz/repo/refs/Falcon-impl-20211101.zip
+Verified SHA-256: /tmp/falcon_clean_clone.fIVvbz/repo/refs/Falcon-impl-20211101.zip
+Extracting falcon-round3.zip
+Extracting Falcon-impl-20211101.zip
+Cloning https://github.com/tprest/falcon.py.git -> /tmp/falcon_clean_clone.fIVvbz/repo/refs/falcon.py
+Verified falcon.py commit: 5145a818c9512b4a443507d3375e75dae3076af6
+All Falcon reference sources are ready in /tmp/falcon_clean_clone.fIVvbz/repo/refs
