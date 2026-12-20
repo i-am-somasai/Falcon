@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all test test-long test-params san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -42,6 +42,12 @@ test-long: $(LONG_BINS)
 		echo "--- Running $$bin (long) ---"; \
 		./$$bin || exit 1; \
 	done
+
+test-params: tests/params_api_test.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -DFALCON_TEST_PARAMS tests/params_api_test.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/params_api_test
+	$(CC) $(SANFLAGS) -DFALCON_TEST_PARAMS tests/params_api_test.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/params_api_test_san
+	./$(BUILD_DIR)/params_api_test
+	./$(BUILD_DIR)/params_api_test_san
 
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \

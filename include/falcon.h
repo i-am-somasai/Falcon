@@ -51,6 +51,13 @@ extern "C" {
 
 /*
  * Caller-provided scratch buffer sizes (bytes; zero heap allocation).
+ * Every scratch pointer passed to the public API MUST be 8-byte aligned;
+ * misaligned pointers are rejected with FALCON_ERR_BADARG.
+ *
+ * Signature format note: falcon_sign and falcon_sign_expanded_api always emit
+ * compressed (cc=01) signatures. Uncompressed 12-bit (cc=10) signatures are
+ * decode-only in the public API (accepted by falcon_verify); the uncompressed
+ * encoder is retained as a test hook for round-trip codec verification.
  */
 #define FALCON_KEYGEN_TMP_SIZE(logn) \
     ((size_t)(512u * 1024u) + ((size_t)1u << (logn)) * 1024u)

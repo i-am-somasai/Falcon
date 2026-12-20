@@ -5,6 +5,11 @@
  * Zero heap allocation; caller provides documented scratch buffers.
  */
 
+static int scratch_aligned(const void *ptr)
+{
+    return (((uintptr_t)ptr) & 7u) == 0u;
+}
+
 static void seed_prng_from_bytes(falcon_prng *rng, const uint8_t *seed, size_t seed_len)
 {
     falcon_shake256_ctx sc;
@@ -99,7 +104,9 @@ int falcon_keygen(unsigned logn,
 
     rc = falcon_get_params(logn, &p);
     if (rc != FALCON_OK) return rc;
-    if (pk == NULL || sk == NULL || seed == NULL || scratch == NULL) return FALCON_ERR_BADARG;
+    if (pk == NULL || sk == NULL || seed == NULL || scratch == NULL || !scratch_aligned(scratch)) {
+        return FALCON_ERR_BADARG;
+    }
     if (pk_len < p.pk_size || sk_len < p.sk_size || sc_len < FALCON_KEYGEN_TMP_SIZE(logn)) {
         return FALCON_ERR_SIZE;
     }
@@ -129,7 +136,7 @@ int falcon_pk_from_sk(uint8_t *pk, size_t pk_len,
     uint16_t h[1024];
     int rc;
 
-    if (pk == NULL || sk == NULL || scratch == NULL || sk_len < 1u) {
+    if (pk == NULL || sk == NULL || scratch == NULL || !scratch_aligned(scratch) || sk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((sk[0] & 0xF0u) != 0x50u) {
@@ -165,7 +172,7 @@ int falcon_expand_sk(falcon_expanded_sk *esk,
     uint16_t *ztmp;
     int rc;
 
-    if (esk == NULL || sk == NULL || scratch == NULL || sk_len < 1u) {
+    if (esk == NULL || sk == NULL || scratch == NULL || !scratch_aligned(scratch) || sk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((sk[0] & 0xF0u) != 0x50u) {
@@ -216,7 +223,8 @@ int falcon_sign_expanded_api(uint8_t *sig, size_t *sig_len,
     int16_t s2[1024];
     int rc;
 
-    if (sig == NULL || sig_len == NULL || esk == NULL || seed == NULL || scratch == NULL) {
+    if (sig == NULL || sig_len == NULL || esk == NULL || seed == NULL ||
+        scratch == NULL || !scratch_aligned(scratch)) {
         return FALCON_ERR_BADARG;
     }
     rc = falcon_get_params(esk->logn, &p);
@@ -258,7 +266,8 @@ int falcon_sign(uint8_t *sig, size_t *sig_len,
     int16_t s2[1024];
     int rc;
 
-    if (sig == NULL || sig_len == NULL || sk == NULL || seed == NULL || scratch == NULL || sk_len < 1u) {
+    if (sig == NULL || sig_len == NULL || sk == NULL || seed == NULL ||
+        scratch == NULL || !scratch_aligned(scratch) || sk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((sk[0] & 0xF0u) != 0x50u) {
@@ -313,7 +322,7 @@ int falcon_verify(const uint8_t *sig, size_t sig_len,
     int16_t s2[1024];
     int rc;
 
-    if (sig == NULL || pk == NULL || scratch == NULL || pk_len < 1u) {
+    if (sig == NULL || pk == NULL || scratch == NULL || !scratch_aligned(scratch) || pk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((pk[0] & 0xF0u) != 0x00u) {
@@ -352,7 +361,8 @@ int falcon_nist_sign(uint8_t *sm, size_t *sm_len,
     int16_t s2[1024];
     int rc;
 
-    if (sm == NULL || sm_len == NULL || sk == NULL || seed == NULL || scratch == NULL || sk_len < 1u) {
+    if (sm == NULL || sm_len == NULL || sk == NULL || seed == NULL ||
+        scratch == NULL || !scratch_aligned(scratch) || sk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((sk[0] & 0xF0u) != 0x50u) {
@@ -406,7 +416,8 @@ int falcon_nist_open(uint8_t *msg, size_t *msg_len,
     size_t m_len = 0u;
     int rc;
 
-    if (msg == NULL || msg_len == NULL || sm == NULL || pk == NULL || scratch == NULL || pk_len < 1u) {
+    if (msg == NULL || msg_len == NULL || sm == NULL || pk == NULL ||
+        scratch == NULL || !scratch_aligned(scratch) || pk_len < 1u) {
         return FALCON_ERR_BADARG;
     }
     if ((pk[0] & 0xF0u) != 0x00u) {

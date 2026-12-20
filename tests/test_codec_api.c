@@ -481,6 +481,36 @@ static void test_public_api_end_to_end(void)
         ol = 2u;
         CHECK(falcon_nist_open(opened, &ol, sm, sl, pk, 1793u, kg_sc, FALCON_VERIFY_TMP_SIZE(10u)) == FALCON_ERR_SIZE,
               "api nist_open rejects tiny msg out");
+        /* Misaligned scratch pointer (offsets 1..7 bytes) rejected cleanly with FALCON_ERR_BADARG */
+        {
+            static uint8_t unaligned_base[FALCON_KEYGEN_TMP_SIZE(9u) + 16u];
+            unsigned off;
+            int all_misaligned_ok = 1;
+            for (off = 1u; off <= 7u; off++) {
+                uint8_t *uptr = unaligned_base + off;
+                size_t usz = FALCON_KEYGEN_TMP_SIZE(9u);
+                sl = 666u;
+                ol = sizeof(opened);
+                if (falcon_keygen(9u, pk2, 897u, bad_hdr, 1281u, seed_kg, 32u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_pk_from_sk(pk2, 897u, bad_hdr, 1281u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_expand_sk(&esk, bad_hdr, 1281u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                esk.logn = 9u;
+                if (falcon_sign_expanded_api(sig, &sl, msg, msg_len, &esk, seed_sg, 32u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_sign(sig, &sl, msg, msg_len, bad_hdr, 1281u, seed_sg, 32u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_verify(sig, 666u, msg, msg_len, pk, 897u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_nist_sign(sm, &sl, msg, msg_len, bad_hdr, 1281u, seed_sg, 32u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+                if (falcon_nist_open(opened, &ol, sm, 100u, pk, 897u, uptr, usz) != FALCON_ERR_BADARG)
+                    all_misaligned_ok = 0;
+            }
+            CHECK(all_misaligned_ok, "all public API funcs reject scratch offset 1..7 under UBSan");
+        }
     }
 }
 
@@ -518,6 +548,17 @@ static void verify_kat_file(const char *path, unsigned logn)
             int pass = 1;
             count++;
             if (pk_len != p.pk_size || sk_len != p.sk_size) pass = 0;
+            /* Decode sk, recompute G, verify exact f*G - g*F = q and coefficient ranges */
+            if (pass) {
+                static int8_t kf[1024], kg[1024], kF[1024], kG[1024];
+                static int64_t eqtmp[1024];
+                if (falcon_sk_decode(kf, kg, kF, kG, logn, sk, sk_len, (uint16_t *)scratch) != FALCON_OK ||
+                    !falcon_keygen_check_fg_range(kf, kg, kF, kG, logn) ||
+                    !falcon_keygen_check_ntru_eq(kf, kg, kF, kG, logn, eqtmp)) {
+                    fprintf(stderr, "KAT %s #%d: f*G - g*F = q or range check failed\n", path, count);
+                    pass = 0;
+                }
+            }
             /* Recompute pk from sk (decodes sk, recomputes G, checks f invertible, computes h) */
             if (pass && (falcon_pk_from_sk(pk_rec, p.pk_size, sk, sk_len,
                                            scratch, FALCON_PK_FROM_SK_TMP_SIZE(logn)) != FALCON_OK ||
