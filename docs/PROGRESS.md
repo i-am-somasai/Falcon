@@ -10,7 +10,7 @@ Last updated: 2026-12-20 (Phase 4 complete — awaiting review before Phase 5)
 | 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | Ref C PRNG refill/tail-drop vectors added; 52/52 tests pass |
 | 2 | `zq` + NTT | **DONE (approved)** | **PASS (100.00% cov)** | 40/40 tests; `falcon_mq_pow` moved into `tests/test_zq.c` |
 | 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
-| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (awaiting review)** | **PASS (99.86% cov)** | 29/29 tests; 3,072/3,072 official sampler traces exact |
+| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
 | 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Ready — awaiting go-ahead | — | — |
 | 3 | `fft` | Pending | — | — |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |

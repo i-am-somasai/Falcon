@@ -383,13 +383,20 @@ static void test_distributions_deterministic(void)
             double sigma;
             double sigmin;
             const char *seed;
-        } SCASES[2] = {
-            {  0.3,  1.5, 1.2778336969128337, "falcon-test-samplerz-a-v1" },
-            { -5.75, 1.7, 1.298280334344292,  "falcon-test-samplerz-b-v1" }
+            const char *label;
+        } SCASES[8] = {
+            {     0.3,   1.5,                1.2778336969128337, "falcon-test-samplerz-a-v1",   "mid" },
+            {    -5.75,  1.7,                1.298280334344292,  "falcon-test-samplerz-b-v1",   "neg" },
+            {     0.25,  1.2778336969128337, 1.2778336969128337, "falcon-test-samplerz-min-v1", "sigma=sigma_min" },
+            {    -0.4,   1.8205,             1.2778336969128337, "falcon-test-samplerz-max-v1", "sigma=sigma_max" },
+            {     0.0,   1.5,                1.2778336969128337, "falcon-test-samplerz-z0-v1",  "mu=0 exact int" },
+            {   -12.0,   1.6,                1.2778336969128337, "falcon-test-samplerz-im-v1",  "mu=-12 exact int" },
+            {  4999.25,  1.5,                1.2778336969128337, "falcon-test-samplerz-hi-v1",  "mu=+4999.25" },
+            { -4999.75,  1.7,                1.298280334344292,  "falcon-test-samplerz-lo-v1",  "mu=-4999.75" }
         };
         const size_t N = 100000u;
         size_t c;
-        for (c = 0u; c < 2u; c++) {
+        for (c = 0u; c < 8u; c++) {
             double mu = SCASES[c].mu;
             double sig = SCASES[c].sigma;
             int center = (int)floor(mu + 0.5);
@@ -428,8 +435,8 @@ static void test_distributions_deterministic(void)
                 double mean = sum / (double)N;
                 double var = sum2 / (double)N;
                 double exp_var = sig * sig;
-                printf("  SamplerZ(mu=%.2f, sig=%.2f): mean=%.4f var=%.4f (exp %.4f) chi2=%.3f (df=10, <29.59)\n",
-                       mu, sig, mean, var, exp_var, chi2);
+                printf("  SamplerZ(%-16s mu=%8.2f sig=%.4f): mean=%8.4f var=%.4f (exp %.4f) chi2=%.3f (df=10, <29.59)\n",
+                       SCASES[c].label, mu, sig, mean, var, exp_var, chi2);
                 CHECK(fabs(mean - mu) < 4.0 * sig / sqrt((double)N), "SamplerZ mean within 4 sigma");
                 CHECK(fabs(var - exp_var) < 0.06, "SamplerZ variance close to sigma^2");
                 CHECK(chi2 < 29.59, "SamplerZ chi-square p > 0.001");

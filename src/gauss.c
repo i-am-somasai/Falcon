@@ -125,19 +125,44 @@ int falcon_base_sampler_from_bytes(const uint8_t u_be[9])
 }
 
 /*
+ * Branchless conversion of IEEE 754 binary64 d in [0, 1] to floor(d * 2^63).
+ * Avoids the x86-64 double->uint64_t (comisd/jae) branch emitted around 2^63.
+ */
+static uint64_t double_unit_to_u64_p63(double d)
+{
+    uint64_t bits;
+    uint32_t exp;
+    uint64_t mant;
+    uint32_t shift;
+    uint64_t in_range;
+    uint64_t nonzero;
+
+    memcpy(&bits, &d, sizeof(bits));
+    exp = (uint32_t)((bits >> 52u) & 0x7FFu);
+    mant = ((bits & 0x000FFFFFFFFFFFFFULL) | (1ULL << 52u)) << 11u;
+    /* d in [0, 1] has exp <= 1023; shift = 1023 - exp */
+    shift = 1023u - exp;
+    /* Branchless mask: 0 if exp == 0 (zero/subnormal) or shift >= 64 */
+    nonzero = -(uint64_t)(((uint32_t)(0u - exp)) >> 31u);
+    in_range = -(uint64_t)(((shift - 64u) >> 31u) & 1u);
+    /* Mask shift to [0, 63] to prevent UB on shift >= 64 */
+    return (mant >> (shift & 63u)) & nonzero & in_range;
+}
+
+/*
  * Algorithm 13 (spec p. 42): integral approximation of 2^63 * ccs * exp(-x)
  * for x in [0, ln(2)] and ccs in [0, 1].
  */
 uint64_t falcon_approx_exp(double x, double ccs)
 {
     uint64_t y = FALCON_EXP_C[0];
-    uint64_t z = (uint64_t)(x * 0x1.0p63);
+    uint64_t z = double_unit_to_u64_p63(x);
     size_t i;
 
     for (i = 1u; i < 13u; i++) {
         y = FALCON_EXP_C[i] - mul64_shr63(z, y);
     }
-    z = (uint64_t)(ccs * 0x1.0p63);
+    z = double_unit_to_u64_p63(ccs);
     y = mul64_shr63(z, y);
     return y;
 }
@@ -152,10 +177,15 @@ static uint64_t ber_exp_threshold(double x, double ccs)
         x = 0.0;
     }
     sw = (uint32_t)floor(x * FALCON_INV_LN2);
+    /*
+     * No r < 0.0 guard is needed: exact LN2 * INV_LN2 = 1 - 4.7566e-17 < 1.
+     * For any integer s >= 1 with m_s = s / 2^e in [1, 2), any float
+     * x < fl(s * LN2) satisfies x <= s * LN2 - 0.5 * ulp(s * LN2), giving
+     * x * INV_LN2 <= s - 0.5748 * ulp(s) (m_s < 1/LN2) or
+     * x * INV_LN2 <= s - 0.7213 * ulp(s) (m_s >= 1/LN2). Both exceed the
+     * 0.5 * ulp(s) rounding margin, so floor(fl(x * INV_LN2)) < s always.
+     */
     r = x - (double)sw * FALCON_LN2;
-    if (r < 0.0) {
-        r = 0.0;
-    }
     /* Branchless min(sw, 63) */
     sw ^= (sw ^ 63u) & -((63u - sw) >> 31u);
 
@@ -166,42 +196,24 @@ static uint64_t ber_exp_threshold(double x, double ccs)
     return ((falcon_approx_exp(r, ccs) << 1u) - 1ULL) >> sw;
 }
 
-static uint8_t prng_u8_adapter(void *ctx)
-{
-    return falcon_prng_get_u8((falcon_prng *)ctx);
-}
-
-static int prng_base_adapter(void *ctx)
-{
-    return falcon_base_sampler((falcon_prng *)ctx);
-}
-
-typedef struct {
-    uint8_t (*get_u8)(void *);
-    void *inner;
-} stream_wrap;
-
-static int stream_base_be_adapter(void *ctx)
-{
-    stream_wrap *wrap = (stream_wrap *)ctx;
-    uint8_t u_be[9];
-    size_t i;
-    for (i = 0u; i < 9u; i++) {
-        u_be[i] = wrap->get_u8(wrap->inner);
-    }
-    return falcon_base_sampler_from_bytes(u_be);
-}
-
-static uint8_t stream_u8_adapter(void *ctx)
-{
-    stream_wrap *wrap = (stream_wrap *)ctx;
-    return wrap->get_u8(wrap->inner);
-}
-
 /*
  * Algorithm 14 (spec p. 43): lazy byte comparison loop is explicitly permitted
- * to be variable-time by the specification.
+ * to be variable-time by the specification. Production path uses direct PRNG
+ * calls with no function-pointer indirection.
  */
+int falcon_ber_exp(falcon_prng *p, double x, double ccs)
+{
+    uint64_t z = ber_exp_threshold(x, ccs);
+    int i = 64;
+    uint32_t w;
+
+    do {
+        i -= 8;
+        w = (uint32_t)falcon_prng_get_u8(p) - (uint32_t)((z >> (unsigned)i) & 0xFFu);
+    } while (w == 0u && i > 0);
+    return (int)(w >> 31u);
+}
+
 int falcon_ber_exp_with_fn(double x, double ccs, uint8_t (*get_u8)(void *), void *ctx)
 {
     uint64_t z = ber_exp_threshold(x, ccs);
@@ -215,48 +227,76 @@ int falcon_ber_exp_with_fn(double x, double ccs, uint8_t (*get_u8)(void *), void
     return (int)(w >> 31u);
 }
 
-int falcon_ber_exp(falcon_prng *p, double x, double ccs)
+typedef struct {
+    int s;
+    double r;
+    double dss;
+    double ccs;
+} sampler_z_params;
+
+/*
+ * Isolated conversion from sigma (as stored in ffLDL leaves per Algorithm 4)
+ * to (1/sigma, dss = 1/(2*sigma^2), ccs = sigma_min/sigma).
+ */
+static sampler_z_params sampler_z_prepare(double mu, double sigma, double sigma_min)
 {
-    return falcon_ber_exp_with_fn(x, ccs, prng_u8_adapter, p);
+    sampler_z_params sp;
+    double s_d = floor(mu);
+    double isigma = 1.0 / sigma;
+    sp.s = (int)s_d;
+    sp.r = mu - s_d;
+    sp.dss = 0.5 * isigma * isigma;
+    sp.ccs = sigma_min * isigma;
+    return sp;
+}
+
+static inline double sampler_z_x(int z0, int z, const sampler_z_params *sp)
+{
+    double dr = (double)z - sp->r;
+    return (dr * dr) * sp->dss - (double)(z0 * z0) * FALCON_INV_2SIGMAX2;
 }
 
 /*
- * Algorithm 15 (spec p. 43): discrete Gaussian sampler over Z.
- * Converts sigma -> (1/sigma, dss = 1/(2*sigma^2), ccs = sigma_min/sigma) in
- * this single location (matching ffLDL's storage of sigma / sqrt(d)).
+ * Algorithm 15 (spec p. 43): production discrete Gaussian sampler over Z.
+ * Calls PRNG directly with zero function-pointer indirection.
  */
-static int sampler_z_core(double mu, double sigma, double sigma_min,
-                          int (*base_fn)(void *), uint8_t (*get_u8)(void *), void *ctx)
+int falcon_sampler_z(falcon_prng *p, double mu, double sigma, double sigma_min)
 {
-    double s_d = floor(mu);
-    double r = mu - s_d;
-    double isigma = 1.0 / sigma;
-    double dss = 0.5 * isigma * isigma;
-    double ccs = sigma_min * isigma;
-    int s = (int)s_d;
+    sampler_z_params sp = sampler_z_prepare(mu, sigma, sigma_min);
 
     for (;;) {
-        int z0 = base_fn(ctx);
-        int b = (int)(get_u8(ctx) & 1u);
+        int z0 = falcon_base_sampler(p);
+        int b = (int)(falcon_prng_get_u8(p) & 1u);
         int z = b + ((b << 1) - 1) * z0;
-        double dr = (double)z - r;
-        double x = (dr * dr) * dss - (double)(z0 * z0) * FALCON_INV_2SIGMAX2;
-        if (falcon_ber_exp_with_fn(x, ccs, get_u8, ctx) != 0) {
-            return s + z;
+        double x = sampler_z_x(z0, z, &sp);
+        if (falcon_ber_exp(p, x, sp.ccs) != 0) {
+            return sp.s + z;
         }
     }
 }
 
-int falcon_sampler_z(falcon_prng *p, double mu, double sigma, double sigma_min)
-{
-    return sampler_z_core(mu, sigma, sigma_min, prng_base_adapter, prng_u8_adapter, p);
-}
-
+/*
+ * Test hook matching Table 3.2 and test-vector-sampler-*.txt byte stream (BE 9B BaseSampler).
+ */
 int falcon_sampler_z_with_fn(double mu, double sigma, double sigma_min,
                              uint8_t (*get_u8)(void *), void *ctx)
 {
-    stream_wrap wrap;
-    wrap.get_u8 = get_u8;
-    wrap.inner = ctx;
-    return sampler_z_core(mu, sigma, sigma_min, stream_base_be_adapter, stream_u8_adapter, &wrap);
+    sampler_z_params sp = sampler_z_prepare(mu, sigma, sigma_min);
+
+    for (;;) {
+        uint8_t u_be[9];
+        size_t i;
+        int z0, b, z;
+        double x;
+        for (i = 0u; i < 9u; i++) {
+            u_be[i] = get_u8(ctx);
+        }
+        z0 = falcon_base_sampler_from_bytes(u_be);
+        b = (int)(get_u8(ctx) & 1u);
+        z = b + ((b << 1) - 1) * z0;
+        x = sampler_z_x(z0, z, &sp);
+        if (falcon_ber_exp_with_fn(x, sp.ccs, get_u8, ctx) != 0) {
+            return sp.s + z;
+        }
+    }
 }
