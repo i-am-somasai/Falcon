@@ -1,0 +1,8 @@
+refs/
+build/
+*.o
+*.a
+*.so
+*.gcda
+*.gcno
+*.gcov
