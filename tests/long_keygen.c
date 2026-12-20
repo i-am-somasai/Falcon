@@ -38,7 +38,7 @@ static void test_ntrugen_degrees_with_breakdown(void)
         { 5u, 30  }, /* n = 32 */
         { 6u, 10  }  /* n = 64 */
     };
-    static uint8_t scratch[512u * 1024u];
+    static uint64_t scratch[FALCON_KEYGEN_SCRATCH_SIZE(6u) / 8u];
     falcon_prng rng;
     size_t p_idx;
 

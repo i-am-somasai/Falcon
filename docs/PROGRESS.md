@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 5b complete — awaiting review before Phase 5c)
+Last updated: 2026-12-20 (Phase 5 complete — awaiting review before Phase 6)
 
 ## Phase Status
 
@@ -12,9 +12,9 @@ Last updated: 2026-12-20 (Phase 5b complete — awaiting review before Phase 5c)
 | 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
 | 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (approved + cleanup `1a1acdc`)** | **PASS (99.65% cov)** | 136/136 tests; bit-exact `to_double`; 340 exact keys (`n=8..64`) |
-| 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (awaiting review)** | **PASS (99.08% cov)** | 46/46 RNS tests; 384 primes MR-verified in C; no `__int128`; dead schoolbook removed from `src/` |
-| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | Pending | — | Waiting on 5b approval |
-| 6 | `ffldl` tree | Pending | — | — |
+| 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (approved + addendum `3d777d7`)** | **PASS (99.27% cov)** | `logn=7..10` oracle, `sample_fg` stats, `test-long` split |
+| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (awaiting review)** | **PASS (99.28% cov)** | 20/20 Falcon-512, 5/5 Falcon-1024 exact; HWM 43.1%/50.3%; 0 canary errs |
+| 6 | `ffldl` tree | Pending | — | Waiting on Phase 5c approval |
 | 7 | `ffsampling` + `sign` | Pending | — | — |
 | 8 | `verify` + `codec` | Pending | — | — |
 | 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
@@ -49,7 +49,21 @@ Last updated: 2026-12-20 (Phase 5b complete — awaiting review before Phase 5c)
 
 ## Next Step
 
-Waiting for user review of **Phase 5b (RNS/NTT)** and go-ahead for **Phase 5c (`n=512` & `n=1024` keygen)**.
+Waiting for user review of **Phase 5c (`n=512` & `n=1024` keygen)** and go-ahead for **Phase 6 (`ffldl` tree)**.
+
+## Phase 5c Log
+- Generalized `src/keygen.c` to `logn = 0..10` with zero heap allocation: added `FALCON_KEYGEN_SCRATCH_SIZE(logn)` (`512 KiB + n * 1024`), §4.4.3 `depth_limb_cap` table (`CAPS[11]`), scratch-allocated `falcon_bi` descriptor arena and `ftmp`/`eqtmp`/`ztmp` (< 256 B stack/frame), and tightened `Reduce` break guard to `new_max > max_FG` (per 5b addendum mutation finding).
+- Added `tests/long_keygen_5c.c`: 20 Falcon-512 keys (3.13% accept, HWM 451,648 / 1,048,576 B = 43.1%, mean 110.32 ms/key) and 5 Falcon-1024 keys (0.85% accept, HWM 791,860 / 1,572,864 B = 50.3%, mean 462.54 ms/key), 0 canary errors, exact `fG - gF = q`, ranges, `complete_G`, `pk_from_sk`, and §4.4.3 bit-length stats matching spec table across all depths `0..10` within ~0.5%.
+- Caught & fixed a `limb_pool` overflow inside `profile_ntrusolve` in `tests/long_keygen_5c.c` (verified clean under `make san-long`).
+- `make test`, `make test-long`, `make san-long`: all passed; `make audit`: **PASS** — **1653/1665 (99.28%)** (`keygen.c` 98.03%, `rns.c` 97.95%, `bigint.c` 100.00%).
+
+## Phase 5b Addendum Log (`3d777d7`)
+- Added `logn = 7..10` RNS vs schoolbook oracle cross-checks (including extreme max-pos & alternating neg values) and undersized `dst` `ERR_SIZE` tests in `tests/test_rns.c` (56/56 pass).
+- Fixed `falcon_keygen_ntrugen` to propagate `FALCON_ERR_SIZE` instead of looping forever; extracted `falcon_keygen_check_fg_limit` (tested with crafted `f[0] = ±64` at `n=64`).
+- Added `sample_fg` empirical std/mean test at `n=8..64` vs `sigma_fg` (fixed seeds, explicit thresholds).
+- Split `make test` (fast, 14.3 s) and `make test-long` (slow keygen loops, 13.7 s, with separate restart-cause breakdown); CI runs both, `audit.sh` runs full suite for coverage (99.27%).
+- Documented `falcon_rns_ntt`/`intt` stack usage (4,096 B) and `ntrusolve_rec` recursion depth (`logn + 1`, max 11).
+- Mutation-tested `Reduce` break guard: `>= → <` killed (timed out >5 s); `>= → >` survived (motivated Phase 5c switch to `>`).
 
 ## Phase 5b Log
 - Added `tools/gen_rns_primes.py` generating `src/rns_tables.h` (384 descending primes `p < 2^31`, `p ≡ 1 mod 2048`, `min = 2139033601`, `max = 2147473409`, with `p0i = -p^{-1} mod 2^32`, `r2 = 2^64 mod p`, `g_mont`, `ig_mont`).

@@ -302,7 +302,7 @@ int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
             size_t new_F = poly_max_bitlen(F, n);
             size_t new_G = poly_max_bitlen(G, n);
             size_t new_max = (new_F > new_G) ? new_F : new_G;
-            if (new_max >= max_FG) {
+            if (new_max > max_FG) {
                 break;
             }
         }
@@ -312,62 +312,84 @@ int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
 
 static size_t depth_limb_cap(unsigned logn)
 {
-    /* Conservative per-depth cap for Stage 1 (n <= 64): doubles per level. */
-    if (logn == 0u) return 40u;
-    if (logn == 1u) return 40u;
-    if (logn == 2u) return 24u;
-    if (logn == 3u) return 14u;
-    if (logn == 4u) return 9u;
-    if (logn == 5u) return 6u;
-    return 4u;
+    /*
+     * Per-depth bigint limb capacities (base-2^31) derived from Falcon spec
+     * Section 4.4.3 (p. 59) measured maxima (mean + 6*sigma + headroom).
+     * Index is logn (depth = 10 - logn for Falcon-1024).
+     */
+    static const size_t CAPS[11] = {
+        224u, /* logn= 0 (n=   1): max F,G ~6320+147 bits -> 209 limbs */
+        328u, /* logn= 1 (n=   2): max F,G ~9403+165 bits -> 309 limbs */
+        168u, /* logn= 2 (n=   4): max F,G ~4703+ 89 bits -> 155 limbs */
+         88u, /* logn= 3 (n=   8): max F,G ~2362+ 56 bits ->  78 limbs */
+         48u, /* logn= 4 (n=  16): max F,G ~1189+ 36 bits ->  40 limbs */
+         28u, /* logn= 5 (n=  32): max F,G ~ 600+ 23 bits ->  21 limbs */
+         18u, /* logn= 6 (n=  64): max F,G ~ 303+ 14 bits ->  11 limbs */
+         12u, /* logn= 7 (n= 128): max F,G ~ 154+  8 bits ->   6 limbs */
+          8u, /* logn= 8 (n= 256): max F,G ~  78+  4 bits ->   3 limbs */
+          6u, /* logn= 9 (n= 512): max F,G ~  40+  2 bits ->   2 limbs */
+          5u  /* logn=10 (n=1024): max F,G ~  20+  3 bits ->   1 limb  */
+    };
+    return (logn <= 10u) ? CAPS[logn] : 0u;
 }
 
 /*
  * Recursive NTRUSolve (Algorithm 6, p. 35) using caller-provided uint32_t
- * scratch arena (zero heap allocation).
- * Recursion depth: logn + 1 frames (max 11 for Falcon-1024; 7 for logn=6).
- * Stack per frame: falcon_bi descriptor arrays only (limbs live in scratch).
+ * limb arena and falcon_bi descriptor arena (zero heap allocation).
+ * Recursion depth: logn + 1 frames (max 11 for Falcon-1024).
+ * Stack per frame: scalar locals + pointers only (< 256 bytes/frame).
  * Calls falcon_rns_ntt/intt (non-recursive, 4096 bytes stack each).
  */
 static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
                          const falcon_bi *f, const falcon_bi *g,
-                         unsigned logn, uint32_t *bs, size_t bs_cap,
+                         unsigned logn,
+                         falcon_bi *dp, size_t dp_cap,
+                         uint32_t *bs, size_t bs_cap,
                          double *ftmp)
 {
     size_t n = (size_t)1u << logn;
     size_t hn = n >> 1u;
     size_t lcap = depth_limb_cap(logn);
-    size_t i, off = 0u;
+    size_t i, off = 0u, doff = 0u;
 
     if (logn == 0u) {
-        falcon_bi gcd_v, u, v;
-        if (bs_cap < 3u * lcap + 8u * lcap) {
+        falcon_bi *gcd_v, *u, *v;
+        if (dp_cap < 3u || bs_cap < 3u * lcap + 8u * lcap) {
             return FALCON_ERR_SIZE;
         }
-        falcon_bi_init(&gcd_v, bs + off, lcap); off += lcap;
-        falcon_bi_init(&u,     bs + off, lcap); off += lcap;
-        falcon_bi_init(&v,     bs + off, lcap); off += lcap;
-        if (falcon_bi_binary_gcd(&gcd_v, &u, &v, &f[0], &g[0], bs + off, bs_cap - off) != FALCON_OK) {
+        gcd_v = &dp[doff++];
+        u     = &dp[doff++];
+        v     = &dp[doff++];
+        falcon_bi_init(gcd_v, bs + off, lcap); off += lcap;
+        falcon_bi_init(u,     bs + off, lcap); off += lcap;
+        falcon_bi_init(v,     bs + off, lcap); off += lcap;
+        if (falcon_bi_binary_gcd(gcd_v, u, v, &f[0], &g[0], bs + off, bs_cap - off) != FALCON_OK) {
             return FALCON_ERR_BADARG;
         }
-        if (gcd_v.len != 1u || gcd_v.limbs[0] != 1u) {
+        if (gcd_v->len != 1u || gcd_v->limbs[0] != 1u) {
             return FALCON_ERR_BADARG;
         }
         /* f*G - g*F = q with F = v*q, G = u*q */
-        if (falcon_bi_mul_small(&F[0], &v, FALCON_Q) != FALCON_OK) return FALCON_ERR_SIZE;
-        if (falcon_bi_mul_small(&G[0], &u, FALCON_Q) != FALCON_OK) return FALCON_ERR_SIZE;
+        if (falcon_bi_mul_small(&F[0], v, FALCON_Q) != FALCON_OK) return FALCON_ERR_SIZE;
+        if (falcon_bi_mul_small(&G[0], u, FALCON_Q) != FALCON_OK) return FALCON_ERR_SIZE;
         return FALCON_OK;
     }
 
     {
         size_t sub_lcap = depth_limb_cap(logn - 1u);
-        size_t need = 4u * hn * sub_lcap + 2u * n * lcap;
-        falcon_bi fn[32], gn[32], Fn[32], Gn[32];
-        falcon_bi lift[64], alt[64];
+        size_t dneed = 4u * hn + 2u * n;
+        size_t need = 4u * hn * sub_lcap + 2u * n * F[0].cap;
+        falcon_bi *fn, *gn, *Fn, *Gn, *lift, *alt;
 
-        if (hn > 32u || bs_cap < need) {
+        if (dp_cap < dneed || bs_cap < need) {
             return FALCON_ERR_SIZE;
         }
+        fn   = dp + doff; doff += hn;
+        gn   = dp + doff; doff += hn;
+        Fn   = dp + doff; doff += hn;
+        Gn   = dp + doff; doff += hn;
+        lift = dp + doff; doff += n;
+        alt  = dp + doff; doff += n;
 
         for (i = 0u; i < hn; i++) {
             falcon_bi_init(&fn[i], bs + off, sub_lcap); off += sub_lcap;
@@ -385,7 +407,9 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
         }
 
         /* Recursive call; propagate failure immediately (Alg. 6 line 10). */
-        if (ntrusolve_rec(Fn, Gn, fn, gn, logn - 1u, bs + off, bs_cap - off, ftmp) != FALCON_OK) {
+        if (ntrusolve_rec(Fn, Gn, fn, gn, logn - 1u,
+                          dp + doff, dp_cap - doff,
+                          bs + off, bs_cap - off, ftmp) != FALCON_OK) {
             return FALCON_ERR_BADARG;
         }
 
@@ -423,6 +447,13 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
     }
 }
 
+static size_t total_desc_count(unsigned logn)
+{
+    /* Top-level bf,bg,bF,bG (4*n) + sum_{d=0..logn} max(3, 4*n_d) */
+    size_t n = (size_t)1u << logn;
+    return 12u * n + 8u;
+}
+
 int falcon_keygen_ntrusolve(int8_t *F, int8_t *G,
                             const int8_t *f, const int8_t *g,
                             unsigned logn, void *scratch, size_t sc_len)
@@ -430,17 +461,25 @@ int falcon_keygen_ntrusolve(int8_t *F, int8_t *G,
     size_t n = (size_t)1u << logn;
     size_t lcap = depth_limb_cap(logn) + 4u;
     size_t ftmp_bytes = 6u * n * sizeof(double);
+    size_t dtotal = total_desc_count(logn);
+    size_t desc_bytes = dtotal * sizeof(falcon_bi);
     double *ftmp;
+    falcon_bi *dp, *bf, *bg, *bF, *bG;
     uint32_t *bs;
-    size_t bs_cap, off = 0u, i;
-    falcon_bi bf[64], bg[64], bF[64], bG[64];
+    size_t bs_cap, off = 0u, doff = 0u, i;
 
-    if (logn > 6u || sc_len < ftmp_bytes + 4u * n * lcap * sizeof(uint32_t)) {
+    if (logn > 10u || sc_len < ftmp_bytes + desc_bytes + 4u * n * lcap * sizeof(uint32_t)) {
         return FALCON_ERR_SIZE;
     }
     ftmp = (double *)scratch;
-    bs = (uint32_t *)((uint8_t *)scratch + ftmp_bytes);
-    bs_cap = (sc_len - ftmp_bytes) / sizeof(uint32_t);
+    dp = (falcon_bi *)((uint8_t *)scratch + ftmp_bytes);
+    bs = (uint32_t *)((uint8_t *)scratch + ftmp_bytes + desc_bytes);
+    bs_cap = (sc_len - ftmp_bytes - desc_bytes) / sizeof(uint32_t);
+
+    bf = dp + doff; doff += n;
+    bg = dp + doff; doff += n;
+    bF = dp + doff; doff += n;
+    bG = dp + doff; doff += n;
 
     for (i = 0u; i < n; i++) {
         falcon_bi_init(&bf[i], bs + off, lcap); off += lcap;
@@ -450,7 +489,9 @@ int falcon_keygen_ntrusolve(int8_t *F, int8_t *G,
         falcon_bi_from_i64(&bf[i], f[i]);
         falcon_bi_from_i64(&bg[i], g[i]);
     }
-    if (ntrusolve_rec(bF, bG, bf, bg, logn, bs + off, bs_cap - off, ftmp) != FALCON_OK) {
+    if (ntrusolve_rec(bF, bG, bf, bg, logn,
+                      dp + doff, dtotal - doff,
+                      bs + off, bs_cap - off, ftmp) != FALCON_OK) {
         return FALCON_ERR_BADARG;
     }
     for (i = 0u; i < n; i++) {
@@ -532,9 +573,25 @@ int falcon_keygen_ntrugen(falcon_prng *rng, int8_t *f, int8_t *g,
                           int8_t *F, int8_t *G, uint16_t *h,
                           unsigned logn, void *scratch, size_t sc_len)
 {
-    double ftmp[3u * 64u];
-    uint16_t ztmp[3u * 64u];
-    int64_t eqtmp[64u];
+    size_t n = (size_t)1u << logn;
+    size_t ftmp_bytes = 3u * n * sizeof(double);
+    size_t eq_bytes = n * sizeof(int64_t);
+    size_t ztmp_bytes = ((3u * n * sizeof(uint16_t)) + 7u) & ~(size_t)7u;
+    size_t hdr = ftmp_bytes + eq_bytes + ztmp_bytes;
+    double *ftmp;
+    int64_t *eqtmp;
+    uint16_t *ztmp;
+    void *ns_sc;
+    size_t ns_len;
+
+    if (logn > 10u || sc_len <= hdr) {
+        return FALCON_ERR_SIZE;
+    }
+    ftmp = (double *)scratch;
+    eqtmp = (int64_t *)((uint8_t *)scratch + ftmp_bytes);
+    ztmp = (uint16_t *)((uint8_t *)scratch + ftmp_bytes + eq_bytes);
+    ns_sc = (uint8_t *)scratch + hdr;
+    ns_len = sc_len - hdr;
 
     for (;;) {
         int rc;
@@ -544,7 +601,7 @@ int falcon_keygen_ntrugen(falcon_prng *rng, int8_t *f, int8_t *g,
         if (!falcon_zq_is_invertible(f, logn, ztmp)) continue;
         if (!falcon_keygen_check_fg_sqnorm(f, g, logn)) continue;
         if (!falcon_keygen_check_gs_norm(f, g, logn, ftmp)) continue;
-        rc = falcon_keygen_ntrusolve(F, G, f, g, logn, scratch, sc_len);
+        rc = falcon_keygen_ntrusolve(F, G, f, g, logn, ns_sc, ns_len);
         if (rc == FALCON_ERR_SIZE) {
             return FALCON_ERR_SIZE;
         }

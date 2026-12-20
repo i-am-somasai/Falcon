@@ -226,7 +226,11 @@ int falcon_rns_bipoly_field_norm(falcon_bi *dst, const falcon_bi *a,
 
 /*
  * Key generation (Algorithms 4-7, Sections 3.8, 3.11.5, 4.4).
+ * Zero heap allocation; caller supplies scratch of FALCON_KEYGEN_SCRATCH_SIZE(logn) bytes.
  */
+#define FALCON_KEYGEN_SCRATCH_SIZE(logn) \
+    ((size_t)(512u * 1024u) + ((size_t)1u << (logn)) * 1024u)
+
 unsigned falcon_max_fg_bits(unsigned logn);
 int falcon_keygen_check_fg_limit(const int8_t *f, const int8_t *g, unsigned logn);
 void falcon_keygen_sample_fg(falcon_prng *rng, int8_t *f, int8_t *g, unsigned logn);
