@@ -394,9 +394,9 @@ static int profile_ntrusolve(const int8_t *f_i8, const int8_t *g_i8,
 
 static void run_degree(unsigned logn, int target_keys, falcon_prng *rng)
 {
-    static uint64_t arena_u64[(CANARY_BYTES + FALCON_KEYGEN_SCRATCH_SIZE(10u) + CANARY_BYTES + 7u) / 8u];
+    static uint64_t arena_u64[(CANARY_BYTES + FALCON_KEYGEN_TMP_SIZE(10u) + CANARY_BYTES + 7u) / 8u];
     uint8_t *arena = (uint8_t *)arena_u64;
-    size_t usable = FALCON_KEYGEN_SCRATCH_SIZE(logn);
+    size_t usable = FALCON_KEYGEN_TMP_SIZE(logn);
     uint8_t *scratch = arena + CANARY_BYTES;
     size_t n = (size_t)1u << logn;
     size_t max_hwm = 0u;
@@ -547,15 +547,15 @@ int main(void)
 
     /* Direct falcon_keygen_ntrugen smoke test at n=512 and n=1024 */
     {
-        static uint64_t sc[FALCON_KEYGEN_SCRATCH_SIZE(10u) / 8u];
+        static uint64_t sc[FALCON_KEYGEN_TMP_SIZE(10u) / 8u];
         int8_t f[1024], g[1024], F[1024], G[1024];
         uint16_t h[1024];
         int64_t eqtmp[1024];
-        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 9u, sc, FALCON_KEYGEN_SCRATCH_SIZE(9u)) == FALCON_OK &&
+        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 9u, sc, FALCON_KEYGEN_TMP_SIZE(9u)) == FALCON_OK &&
               falcon_keygen_check_ntru_eq(f, g, F, G, 9u, eqtmp) &&
               falcon_keygen_check_fg_range(f, g, F, G, 9u),
               "direct falcon_keygen_ntrugen n=512 exact");
-        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 10u, sc, FALCON_KEYGEN_SCRATCH_SIZE(10u)) == FALCON_OK &&
+        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 10u, sc, FALCON_KEYGEN_TMP_SIZE(10u)) == FALCON_OK &&
               falcon_keygen_check_ntru_eq(f, g, F, G, 10u, eqtmp) &&
               falcon_keygen_check_fg_range(f, g, F, G, 10u),
               "direct falcon_keygen_ntrugen n=1024 exact");

@@ -405,7 +405,7 @@ static void test_keygen_filters_and_failures(void)
     memset(g, 0, sizeof(g));
     f[0] = 3; g[0] = 9;
     {
-        static uint64_t sc3[FALCON_KEYGEN_SCRATCH_SIZE(3u) / 8u];
+        static uint64_t sc3[FALCON_KEYGEN_TMP_SIZE(3u) / 8u];
         CHECK(falcon_keygen_ntrusolve(F, G, f, g, 3u, sc3, sizeof(sc3)) != FALCON_OK,
               "NTRUSolve rejects gcd != 1");
     }
@@ -666,7 +666,7 @@ static void test_bi_capacity_and_edges(void)
         /* ntrusolve logn=0 gcd=1 but |F|,|G| >= 128 -> ERR_INTERNAL */
         {
             int8_t f1[1] = { 127 }, g1[1] = { 125 }, F1[1], G1[1];
-            uint64_t sc1[FALCON_KEYGEN_SCRATCH_SIZE(0u) / 8u];
+            uint64_t sc1[FALCON_KEYGEN_TMP_SIZE(0u) / 8u];
             CHECK(falcon_keygen_ntrusolve(F1, G1, f1, g1, 0u, sc1, sizeof(sc1)) == FALCON_ERR_INTERNAL,
                   "ntrusolve rejects out-of-range |F|,|G| >= 128");
         }
@@ -775,7 +775,7 @@ static void test_bi_capacity_and_edges(void)
         /* ntrusolve logn=0 gcd != 1, even input, and tiny scratch for logn=0 */
         {
             int8_t f1[1] = { 3 }, g1[1] = { 9 }, f2[1] = { 2 }, g2[1] = { 1 }, F1[1], G1[1];
-            uint64_t sc1[FALCON_KEYGEN_SCRATCH_SIZE(0u) / 8u];
+            uint64_t sc1[FALCON_KEYGEN_TMP_SIZE(0u) / 8u];
             uint64_t sc0[(6u * sizeof(double) + 20u * sizeof(falcon_bi) + 4u * 228u * sizeof(uint32_t)) / 8u];
             CHECK(falcon_keygen_ntrusolve(F1, G1, f1, g1, 0u, sc1, sizeof(sc1)) == FALCON_ERR_BADARG,
                   "ntrusolve base case rejects gcd != 1");
@@ -833,7 +833,7 @@ static void test_sample_fg_stats(void)
 
 static void test_ntrugen_fast_and_restarts(void)
 {
-    static uint64_t scratch[FALCON_KEYGEN_SCRATCH_SIZE(6u) / 8u];
+    static uint64_t scratch[FALCON_KEYGEN_TMP_SIZE(6u) / 8u];
     falcon_prng rng;
     int8_t f[64], g[64], F[64], G[64];
     uint16_t h[64];

@@ -1,7 +1,7 @@
 # Falcon C99 — Final Verification Report
 
 Date: 2026-12-20
-Base commit verified on clean clone: `322565b`
+Base commit verified on clean clone: `322565b` (`git diff --stat 322565b..c96f3a2` touched **docs and evidence files only** — 14 files, 0 source/test changes; final clean-clone re-run updated after polish pass below).
 Compiler: `gcc (GCC) 16.2.0` (`-std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off`)
 CPU: `AMD Ryzen 5 5500U with Radeon Graphics` (governor: `performance`)
 
@@ -47,7 +47,7 @@ CPU: `AMD Ryzen 5 5500U with Radeon Graphics` (governor: `performance`)
 
 1. **Unavailable optional tools on this machine:** `clang`, `clang-tidy`, `cppcheck`, `libFuzzer`, and `AFL++` are not installed. Substitutes used: `gcc -fanalyzer` + strict warning flags (0 warnings, 0 findings), `valgrind` memcheck (0 errors/leaks), and a seeded deterministic mutational fuzzer under ASan+UBSan (`80M` execs).
 2. **Byte-exact keygen:** Intentionally out of scope per approved decision (`refs/falcon-impl/keygen.c` uses `gauss_1024_12289[]` CDF table rather than spec eq. (3.29)).
-3. **Keygen scratch & speed vs reference:** Caller scratch is `1.0 MiB` (512) / `1.5 MiB` (1024) vs `14–28 KiB` in `refs/falcon-impl`; median keygen time is `97.6 ms` (512, `18.2×` ref) and `170.3 ms` (1024, `10.7×` ref). See [BENCHMARKS.md](BENCHMARKS.md).
+3. **Keygen scratch & speed vs reference:** Caller scratch macro `FALCON_KEYGEN_TMP_SIZE(logn)` is **`1,048,576 B`** (512, **66.0×** `FALCON_TMPSIZE_KEYGEN(9) = 15,879 B`; measured HWM `451,620 B` = **28.4×**) and **`1,572,864 B`** (1024, **49.5×** `FALCON_TMPSIZE_KEYGEN(10) = 31,751 B`; measured HWM `791,916 B` = **24.9×**). (`falcon-sign.info` lists `14,336 B` / `28,672 B` excluding `(3 << logn) + 7`.) Median keygen time is `97.6 ms` (512, `18.2×` ref) and `170.3 ms` (1024, `10.7×` ref). See [BENCHMARKS.md](BENCHMARKS.md).
 4. **Remaining 12 uncovered defensive lines (out of 2,384):** All justified line-by-line in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) (`falcon.c` 2 lines, `keygen.c` 7 lines, `sign.c` 2 lines, `bigint.c` 1 line after Opt 1 zero-limb skip).
 5. **Spec discrepancies observed:** 10 documented items in [DESIGN.md](DESIGN.md) (including §4.4.3 depth-10 `6307.52` vs measured `6275.60`, `BaseSampler` BE Table 3.2 vs LE wire format, and `refs/falcon-impl/rng.c:369`).
 6. **Non-constant-time components:** `HashToPoint`, `BerExp`, `SamplerZ`, `keygen`, `verify`, public decoders, and hardware FP latency are explicitly documented as **not** constant-time in [SECURITY.md](SECURITY.md) and [DESIGN.md](DESIGN.md).

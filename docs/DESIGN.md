@@ -6,12 +6,12 @@ This document records implementation choices, measured limits, and observed spec
 
 All operations avoid dynamic heap allocation; callers supply explicit scratch buffers:
 
-| Parameter Set | `FALCON_KEYGEN_SCRATCH_SIZE(logn)` | Measured High-Water Mark | Per-Key Time (`-O2`, mean) | Range (min–max) | Acceptance Rate |
+| Parameter Set | `FALCON_KEYGEN_TMP_SIZE(logn)` | Measured High-Water Mark | Per-Key Time (`-O2`, mean) | Range (min–max) | Acceptance Rate |
 |---|---:|---:|---:|---:|---:|
 | Falcon-512 (`n=512`) | `1,048,576 B` (1.0 MiB) | `451,620 B` (43.1%) | `134.52 ms` (60 keys) | `52.76–418.19 ms` | `2.17%` (2.41% pre-NTRUSolve) |
 | Falcon-1024 (`n=1024`) | `1,572,864 B` (1.5 MiB) | `791,916 B` (50.3%) | `372.54 ms` (30 keys) | `224.18–627.93 ms` | `1.32%` (1.54% pre-NTRUSolve) |
 
-For comparison, the optimized reference C implementation on `falcon-sign.info` (i5-8259U, 2.3 GHz) reports `8.64 ms` (Falcon-512) and `27.45 ms` (Falcon-1024) using `14,336 B` / `28,672 B` RAM with a 27-entry CDF table (`gauss_1024_12289[]`) and tighter in-place RNS/NTT buffer reuse. This implementation follows spec eq. (3.29) directly (`4096/n` `SamplerZ` calls per coefficient) and uses unaliased per-depth arenas and schoolbook `falcon_bi_mul` inside `Reduce`.
+For comparison, Thomas Pornin's `refs/falcon-impl/Falcon-impl-20211101/falcon.h` defines `FALCON_TMPSIZE_KEYGEN(logn) = ((logn <= 3 ? 272u : (28u << logn)) + (3u << logn) + 7)`, yielding **`15,879 B`** (Falcon-512) and **`31,751 B`** (Falcon-1024). Our `FALCON_KEYGEN_TMP_SIZE` is **66.0×** (512) and **49.5×** (1024) larger (measured HWM: **28.4×** and **24.9×**). The `falcon-sign.info` table (i5-8259U, 2.3 GHz) reports `8.64 ms` / `27.45 ms` and `14,336 B` / `28,672 B` (excluding `(3 << logn) + 7`). This implementation follows spec eq. (3.29) directly (`4096/n` `SamplerZ` calls per coefficient) and uses unaliased per-depth arenas and schoolbook `falcon_bi_mul` inside `Reduce`.
 
 Stack usage:
 - `falcon_rns_ntt` / `falcon_rns_intt`: `4,096 B` each (non-recursive).
@@ -54,7 +54,7 @@ In `falcon_rns_crt_to_bi`, internal scratch arrays `x`, `M`, and `twice` are all
 
 ## Constant-Time Scope & Measured Results (`dudect`)
 
-What **is** implemented branchlessly and verified by both `tools/check_ct_asm.sh` and `tests/dudect.c` (Welch's t-test, `N = 1,000,000` measurements × `3` runs, pinned to core 0, threshold `|t| < 4.5`; raw logs in `docs/evidence/dudect/`):
+What **is** implemented branchlessly and verified by both `tools/check_ct_asm.sh` (x86-64 disassembly with `gcc 16.2.0`) and `tests/dudect.c` (Welch's t-test, `N = 1,000,000` measurements × `3` runs, pinned to core 0, threshold `|t| < 4.5`; raw logs in `docs/evidence/dudect/`):
 
 - **`falcon_base_sampler_core`** (RCDT scan): zero conditional jumps at `-O2`/`-O3`. Measured `max|t|`: all-zero vs rand `0.883–1.184`, all-ones vs rand `0.464–1.738`.
 - **`falcon_approx_exp`** (unrolled Horner minimax polynomial): zero conditional jumps at `-O0`/`-O2`/`-O3`. Measured `max|t|`: `0.862–2.491`.

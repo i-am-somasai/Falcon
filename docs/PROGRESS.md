@@ -26,9 +26,9 @@ Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verificat
 - **Q1:** Reduced degrees (`n = 8..256`) gated by compile-time `FALCON_TEST_PARAMS` (off by default).
 - **Q2:** `ffLDL` leaves store `σ / √d` per Algorithm 4; conversion isolated inside `falcon_sampler_z`.
 - **Q3:** Single `falcon_base_sampler_core(uint64_t lo, uint8_t hi)` + LE PRNG wrapper `falcon_base_sampler` + BE test hook `falcon_base_sampler_from_bytes`. Empirically verified against `refs/falcon.py/samplerz.py` and Table 3.2: all 8 tested vectors (including 2-byte `BerExp` vector 9) pass 100% BE (`0x0FC5442FF043D66E91` → `z_0 = 3` BE vs `1` LE) and fail 6/8 LE.
-- **Q4:** Single bigint design (fixed-cap sign-magnitude base-`2^31` `falcon_bi`, per-depth buffers, no heap). Two stages: Stage 1 schoolbook oracle (`tools/test_hooks.txt`), Stage 2 RNS/NTT cross-checked against Stage 1. Spec's binary GCD for base case (`bi_divmod` dropped).
+- **Q4:** Single bigint design (fixed-cap sign-magnitude base-`2^31` `falcon_bi`, per-depth buffers, no heap). Two stages: Stage 1 schoolbook oracle (kept inside `tests/`, removed from `src/` in Phase 5b), Stage 2 RNS/NTT cross-checked against Stage 1. Spec's binary GCD for base case (`bi_divmod` dropped).
 - **Q5:** `dudect` threshold `|t| < 4.5`, `≥ 1M` traces, pinned core, repeated runs, outside `make audit`. Strict on `BaseSampler`/`ApproxExp`; `SamplerZ` informational.
-- **Inventory & Audit Rule 2:** Dropped `drbg_reseed`, `sign_dyn_raw`, and `bi_divmod`. Created `tools/test_hooks.txt` listing the 5 test-only hooks.
+- **Inventory & Audit Rule 2:** Dropped `drbg_reseed`, `sign_dyn_raw`, and `bi_divmod`. `tools/test_hooks.txt` contains **7 justified entries** (`falcon_drbg_init`, `falcon_drbg_generate`, `falcon_base_sampler_from_bytes`, `falcon_ber_exp_with_fn`, `falcon_sampler_z_with_fn`, `falcon_uncomp_encode`, `falcon_sig_encode_uncomp`).
 - **Keygen & Sign guards:** Added cheap integer check `‖(g, -f)‖^2 ≤ 16822` before FFT GS norm check; reject (resample) candidate `s_1`/`s_2` with `|s_i| > 2047` before narrowing to `int16_t`.
 - **Phase 9 scope:** `refs/falcon-impl/keygen.c` samples `f, g` using `gauss_1024_12289[]` (27-entry 63-bit CDF table, `poly_small_mkgauss`) rather than eq. (3.29), so byte-exact keygen is out of scope. Required: verify all KAT signatures, recompute `pk` and `G` from every KAT `sk`, bidirectional interop with `refs/falcon-impl`. Byte-exact signing is best-effort.
 
@@ -50,6 +50,15 @@ Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verificat
 ## Next Step
 
 All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`docs/evidence/clean_clone/`). Ready for user inspection and push. See [docs/FINAL_REPORT.md](FINAL_REPORT.md).
+
+## Stage A–F Logs
+
+- **Stage A (`c721a88`):** Removed unreachable `acc_len > 0` blocks & redundant length guards in `src/codec.c` (`100.00%`); 0 warnings under extra strict flags; 0 `gcc -fanalyzer` findings; Valgrind 0 errors/0 leaks across all 9 fast test suites; `gcc -O0/-O1/-O2/-O3` reproducibility matrix all 200/200 byte-exact KAT `sm`; `tools/check_ct_asm.sh` PASS.
+- **Stage B (`781f9d4`, `5aced02`, `5cfb08b`):** Benchmarked vs `refs/falcon-impl` (`tests/bench.c` vs `tools/ref_bench.c`). Applied Opt 1 (`falcon_bi_mul` zero-limb skip), Opt 2 (scalar-register ChaCha20 refill), Opt 3 (unrolled `falcon_approx_exp` — zero jumps at `-O0`/`-O2`/`-O3`). Documented in `docs/BENCHMARKS.md`.
+- **Stage C (`5a309f1`):** `tests/dudect.c` caught a secret-sign-dependent branch in `trim_i8_decode` (`max|t| = 143.3–206.9`). Fixed branchlessly; re-run passed all strict targets (`max|t| ≤ 2.491`). Full `make audit` PASS.
+- **Stage D (`f8be0c5`):** `make fuzz` (seeded, non-coverage-guided mutational fuzzer under ASan+UBSan): `80,000,000` execs (`10M × 8` targets), 0 crashes/failures. `make diff-verify`: `400,000/400,000` exact verdicts (`0` disagreements) vs `refs/falcon-impl`. Added `interop` and `fuzz-short` CI jobs.
+- **Stage E (`322565b`):** Updated `README.md`, added `docs/SECURITY.md` and `tools/trace_check.py` → `docs/TRACEABILITY.md` (`38/38`, wired into `tools/audit.sh` as `[6/6]`). Full `make audit` PASS.
+- **Stage F (`c96f3a2`):** Clean-clone verification of `322565b` passed all 10 targets (`docs/evidence/clean_clone/`); wrote `docs/FINAL_REPORT.md`.
 
 ## Phase 9 Log
 - Added standalone reference interop binary `tools/ref_tool.c` (linked ONLY against `refs/falcon-impl/Falcon-impl-20211101`) and our driver `tools/kat_interop.c` (linked ONLY against `src/`), orchestrated via `tools/run_interop.sh` and `make interop`.

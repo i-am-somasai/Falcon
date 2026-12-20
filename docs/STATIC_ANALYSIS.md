@@ -50,12 +50,12 @@ Only 12 defensive/symmetry lines remain uncovered across 4 files (`2372/2384 = 9
 
 ### `src/keygen.c` (351/358 = 98.04%)
 - Line `272`: `return FALCON_ERR_SIZE;` — RNS limb capacity guard inside `ntrusolve_rec` lift; unreachable under `CAPS[11]` sizing unless a degenerate huge intermediate occurs.
-- Line `408`: `return FALCON_ERR_SIZE;` — caller-scratch check for `F` descriptor allocation in `ntrusolve_rec`; guarded by `FALCON_KEYGEN_SCRATCH_SIZE(logn)`.
-- Line `411`: `return FALCON_ERR_SIZE;` — caller-scratch check for `G` descriptor allocation in `ntrusolve_rec`; guarded by `FALCON_KEYGEN_SCRATCH_SIZE(logn)`.
-- Line `436`: `return FALCON_ERR_SIZE;` — scratch bound check before recursive `ntrusolve_rec` subcall; guarded by `FALCON_KEYGEN_SCRATCH_SIZE(logn)`.
-- Line `448`: `return FALCON_ERR_SIZE;` — scratch bound check before final base-case/lift write; guarded by `FALCON_KEYGEN_SCRATCH_SIZE(logn)`.
+- Line `408`: `return FALCON_ERR_SIZE;` — caller-scratch check for `F` descriptor allocation in `ntrusolve_rec`; guarded by `FALCON_KEYGEN_TMP_SIZE(logn)`.
+- Line `411`: `return FALCON_ERR_SIZE;` — caller-scratch check for `G` descriptor allocation in `ntrusolve_rec`; guarded by `FALCON_KEYGEN_TMP_SIZE(logn)`.
+- Line `436`: `return FALCON_ERR_SIZE;` — scratch bound check before recursive `ntrusolve_rec` subcall; guarded by `FALCON_KEYGEN_TMP_SIZE(logn)`.
+- Line `448`: `return FALCON_ERR_SIZE;` — scratch bound check before final base-case/lift write; guarded by `FALCON_KEYGEN_TMP_SIZE(logn)`.
 - Line `505`: `return FALCON_ERR_INTERNAL;` — defensive failure if `falcon_keygen_complete_G` fails on a freshly solved key (already checked by `f*G - g*F = q`).
-- Line `611`: `return FALCON_ERR_SIZE;` — propagates `FALCON_ERR_SIZE` from `ntrusolve_rec` out of `falcon_keygen_ntrugen`; guarded by `FALCON_KEYGEN_SCRATCH_SIZE(logn)`.
+- Line `611`: `return FALCON_ERR_SIZE;` — propagates `FALCON_ERR_SIZE` from `ntrusolve_rec` out of `falcon_keygen_ntrugen`; guarded by `FALCON_KEYGEN_TMP_SIZE(logn)`.
 
 ### `src/sign.c` (127/129 = 98.45%)
 - Lines `205–206`: `ok = 0; break;` — defensive narrowing guard rejecting candidate `s_0`/`s_1` with `|s_i| > 2047` before narrowing to `int16_t`. (For Gaussian signatures with `σ ≈ 166`, `P(|s_i| > 2047) < 2^{-100}`, so it does not trigger naturally in unit tests.)

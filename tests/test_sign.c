@@ -122,7 +122,7 @@ static void test_ffsampling_oracles(void)
 
 static void test_sign_verify_all_degrees(void)
 {
-    static uint64_t kg_sc[FALCON_KEYGEN_SCRATCH_SIZE(10u) / 8u];
+    static uint64_t kg_sc[FALCON_KEYGEN_TMP_SIZE(10u) / 8u];
     static double tree[11264], ftmp[16u * 1024u];
     static int64_t itmp[2u * 1024u];
     static uint16_t ztmp[5u * 1024u];
@@ -149,7 +149,7 @@ static void test_sign_verify_all_degrees(void)
             size_t msg_len = strlen(msg);
 
             CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, p->logn,
-                                        kg_sc, FALCON_KEYGEN_SCRATCH_SIZE(p->logn)) == FALCON_OK,
+                                        kg_sc, FALCON_KEYGEN_TMP_SIZE(p->logn)) == FALCON_OK,
                   "keygen ok for sign test");
 
             for (s = 0; s < nsigs; s++) {
@@ -230,7 +230,7 @@ static void test_sign_verify_all_degrees(void)
         uint8_t nonce[FALCON_NONCE_LEN];
         int nr = 0, cr = 0;
         CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, kg_sc,
-                                    FALCON_KEYGEN_SCRATCH_SIZE(3u)) == FALCON_OK,
+                                    FALCON_KEYGEN_TMP_SIZE(3u)) == FALCON_OK,
               "keygen n=8 ok for resample test");
         CHECK(falcon_ffldl_expand_sk(tree, G, f, g, F, PARAMS[0].sigma, 3u, ftmp, ztmp) == FALCON_OK,
               "expand_sk n=8 ok for resample test");
@@ -270,7 +270,7 @@ static void test_sign_verify_all_degrees(void)
 
 static void test_sign_512_statistics_and_export(void)
 {
-    static uint64_t kg_sc[FALCON_KEYGEN_SCRATCH_SIZE(9u) / 8u];
+    static uint64_t kg_sc[FALCON_KEYGEN_TMP_SIZE(9u) / 8u];
     static double tree[5120], ftmp[16u * 512u];
     static int64_t itmp[2u * 512u];
     static uint16_t ztmp[5u * 512u];

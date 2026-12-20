@@ -278,7 +278,7 @@ static void test_falcon_py_oracles(void)
 
 static void test_real_keys_512_1024(void)
 {
-    static uint64_t kg_sc[FALCON_KEYGEN_SCRATCH_SIZE(10u) / 8u];
+    static uint64_t kg_sc[FALCON_KEYGEN_TMP_SIZE(10u) / 8u];
     static double g00[1024], g01[1024], g11[1024];
     static double r00[1024], r01[1024], r11[1024];
     static double tree_raw[11264], tree_norm[11264], tree_exp[11264];
@@ -303,7 +303,7 @@ static void test_real_keys_512_1024(void)
         size_t i;
 
         CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, logn,
-                                    kg_sc, FALCON_KEYGEN_SCRATCH_SIZE(logn)) == FALCON_OK,
+                                    kg_sc, FALCON_KEYGEN_TMP_SIZE(logn)) == FALCON_OK,
               "real keygen ok for ffLDL test");
 
         falcon_ffldl_gram(g00, g01, g11, f, g, F, G, logn, tmp);

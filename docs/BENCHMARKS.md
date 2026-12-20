@@ -64,9 +64,9 @@ Measured by the Falcon team on **Intel Core i5-8259U at 2.3 GHz (TurboBoost disa
 
 ## Honest Explanation of Remaining Gaps vs `refs/falcon-impl`
 
-- **`keygen` (`10.7–18.2×` slower; scratch `1–1.5 MiB` vs ref `14–28 KiB`):**
+- **`keygen` (`10.7–18.2×` slower; scratch `1,048,576 B` / `1,572,864 B` vs ref `FALCON_TMPSIZE_KEYGEN` `15,879 B` / `31,751 B` = `66.0×` / `49.5×`):**
   - `sample_fg` implements spec eq. (3.29) via full `falcon_sampler_z` (floating-point `ApproxExp`/`BerExp`, **42.4%** of profile across ~40–65 rejected attempts per key), whereas `refs/falcon-impl` uses the compact 27-entry integer CDF table `gauss_1024_12289[]`.
-  - Our RNS/NTT bigint engine reserves fixed per-depth arenas (`1,048,576 B` for 512, `1,572,864 B` for 1024) instead of the reference's in-place single-prime-at-a-time RNS layout (`14–28 KiB`).
+  - Our RNS/NTT bigint engine reserves fixed per-depth arenas (`1,048,576 B` for 512, `1,572,864 B` for 1024; measured HWM `451,620 B` = `28.4×` and `791,916 B` = `24.9×`) instead of the reference's in-place layout (`FALCON_TMPSIZE_KEYGEN(9) = 15,879 B`, `FALCON_TMPSIZE_KEYGEN(10) = 31,751 B`; `falcon-sign.info` lists `14,336 B` / `28,672 B` excluding `(3 << logn) + 7`).
 - **`expand_sk` / `sign_dyn` / `sign_expanded` (`1.61–2.03×` slower):**
   - Our portable C99 `fft.c` uses separate real/imaginary passes over `double` arrays without the reference's fused butterfly layout, and `falcon_sign` does not use the reference's integer-only `fpr.c` or AVX2 paths.
   - `verify` (`1.24–1.28×` slower) is already close to reference performance using pure portable C99 NTT.

@@ -7,7 +7,8 @@
 What this implementation **attempts** to address:
 - **Mathematical correctness & canonicality:** Strict adherence to `falcon.pdf` v1.2, verified against `falcon.py`, NIST Round-3 KATs (`200/200` byte-exact signed messages), bidirectional interoperability with `refs/falcon-impl`, and canonical decoding of public keys, secret keys, compressed signatures, uncompressed signatures, and NIST signed messages.
 - **Memory safety:** Zero heap allocation in cryptographic operations, caller-provided scratch buffers with documented sizes and 8-byte alignment enforcement, clean ASan/UBSan and Valgrind memcheck runs, and non-optimizable secret buffer wiping via `falcon_memzero`.
-- **Selected branchless primitives:** `falcon_base_sampler_core` (RCDT scan) and `falcon_approx_exp` (Horner minimax polynomial) are implemented with branchless integer arithmetic and verified to contain zero data-dependent conditional jumps at `-O0`/`-O2`/`-O3` via `tools/check_ct_asm.sh`.
+- **Selected branchless primitives:** `falcon_base_sampler_core` (RCDT scan) and `falcon_approx_exp` (Horner minimax polynomial) are implemented with branchless integer arithmetic and verified to contain zero data-dependent conditional jumps in **x86-64 disassembly with `gcc 16.2.0`** at `-O0`/`-O2`/`-O3` via `tools/check_ct_asm.sh`.
+- **Fuzzing scope:** `tools/fuzz_falcon.c` is a **seeded, non-coverage-guided mutational fuzzer** run under ASan+UBSan (80M total executions). It does not replace coverage-guided fuzzing (`libFuzzer`/`AFL++`) across multiple compilers and architectures.
 
 What this implementation **does NOT** protect against:
 - **Full side-channel resistance:**
