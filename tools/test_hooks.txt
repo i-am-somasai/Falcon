@@ -1,16 +1,10 @@
-# Test-only hook functions allowed by tools/audit.sh
-# These functions must still have full definitions and test coverage,
-# but do not require callers in production code.
-#
-# NIST KAT randombytes entry points (KAT harness only):
-falcon_drbg_init
-falcon_drbg_generate
-#
-# Sampler KAT test hooks (Table 3.2 and test-vector-sampler-*.txt):
-falcon_base_sampler_from_bytes
-falcon_ber_exp_with_fn
-falcon_sampler_z_with_fn
-#
-# NTRUSolve Stage 1 schoolbook bigint oracle hooks:
-falcon_bipoly_schoolbook_mul_mod_phi
-falcon_bipoly_schoolbook_field_norm
+# Test-only hook functions allowed by tools/audit.sh.
+# Every entry must have a full definition and test coverage,
+# and is exempt only from the production-caller requirement.
+falcon_drbg_init                        # KAT harness only: initializes NIST SP 800-90A CTR_DRBG matching katrng.c
+falcon_drbg_generate                    # KAT harness only: generates NIST randombytes matching katrng.c
+falcon_base_sampler_from_bytes          # Table 3.2 / sampler test vectors: BE 9-byte wrapper around falcon_base_sampler_core
+falcon_ber_exp_with_fn                  # Table 3.2 / sampler test vectors: injects deterministic byte stream into BerExp
+falcon_sampler_z_with_fn                # Table 3.2 / sampler test vectors: injects deterministic byte stream into SamplerZ
+falcon_bipoly_schoolbook_mul_mod_phi    # NTRUSolve Stage 1 oracle: schoolbook bigint poly mul cross-checking Stage 2 RNS/NTT
+falcon_bipoly_schoolbook_field_norm     # NTRUSolve Stage 1 oracle: schoolbook bigint field norm cross-checking Stage 2 RNS/NTT

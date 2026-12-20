@@ -1,14 +1,15 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 1 complete — awaiting review before Phase 2)
+Last updated: 2026-12-20 (Phase 1 addendum & Phase 2 complete — awaiting review before Phase 3)
 
 ## Phase Status
 
 | Phase | Description | Status | Audit | Notes |
 |---|---|---|---|---|
 | 0 | Download spec, extract text, `SPEC_NOTES.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md` | **DONE (approved)** | N/A (no C code yet) | Revised per Q1–Q5 & empirical `BaseSampler`/keygen checks |
-| 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (awaiting review)** | **PASS (100.00% cov)** | 44/44 tests pass (normal & ASan+UBSan) |
-| 2 | `zq` + NTT | Ready — awaiting go-ahead | — | — |
+| 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | Ref C PRNG refill/tail-drop vectors added; 52/52 tests pass |
+| 2 | `zq` + NTT | **DONE (awaiting review)** | **PASS (100.00% cov)** | 40/40 tests pass (normal & ASan+UBSan); `zq_tables.h` generated |
+| 3 | `fft` | Ready — awaiting go-ahead | — | — |
 | 3 | `fft` | Pending | — | — |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |
 | 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Pending | — | — |
@@ -42,9 +43,22 @@ Last updated: 2026-12-20 (Phase 1 complete — awaiting review before Phase 2)
 8. `refs/falcon-impl/keygen.c` samples `f, g` via `gauss_1024_12289[]` CDF table rather than eq. (3.29).
 9. `refs/falcon-impl/rng.c:369` omits `+ p->ptr` in `prng_get_bytes` (unused by ref signer); our implementation indexes properly.
 
+## Audit Enforcement Milestones
+- `AUDIT_STRICT_CALLERS=1` **must** be enabled by the end of **Phase 7** (when all internal functions through `ffsampling`/`sign` have production callers or are allow-listed in `tools/test_hooks.txt`) and in the **Phase 11 final audit**.
+
 ## Next Step
 
-Waiting for user review of **Phase 1** and go-ahead for **Phase 2 (`zq` + NTT)**.
+Waiting for user review of **Phase 2 (`zq` + NTT)** and go-ahead for **Phase 3 (`fft`)**.
+
+## Phase 1 Addendum & Phase 2 Log
+- Compiled `tools/gen_ref_prng_vectors.c` against `refs/falcon-impl/Falcon-impl-20211101/{shake.c,rng.c}` and added 8 cross-check assertions (`ptr = 502, 503, 510, 511, 512`, plus 70 interleaved `get_u64`/`get_u8` draws) to `tests/test_shake_prng_drbg.c`.
+- Added one-line justifications to every entry in `tools/test_hooks.txt`.
+- Created `tools/gen_tables.py` generating `src/zq_tables.h` (`q = 12289`, `g = 7`, `Q0I = 12287`, `R = 4091`, `R2 = 10952`, `GMb[1024]`, `iGMb[1024]`, `INV_N_MONT[11]`), self-verified in Python for `logn = 1..10`.
+- Wrote `tests/test_zq.c` first (exhaustive `mq_inv` & `mq_center` over all 12,289 values, exhaustive `mq_pow(7, e)` over `e in [0, q-1]`, dense/edge sweep of `mq_add`/`sub`/`mul`/`montymul`, NTT/iNTT roundtrip & schoolbook negacyclic mul for `logn = 1..10`, `refs/falcon.py/ntt.py` product & quotient cross-check, non-invertible zero-in-NTT checks).
+- Implemented `src/zq.c` and updated `src/falcon_internal.h`.
+- `make test`: `test_shake_prng_drbg` 52/52 passed; `test_zq` 40/40 passed.
+- `make san` (ASan + UBSan): `test_shake_prng_drbg` 52/52 passed; `test_zq` 40/40 passed.
+- `make audit`: PASS — 428/428 lines (100.00%), 34/34 declared functions defined, 0 forbidden tokens, 0 skipped tests, 0 uncovered functions.
 
 ## Phase 1 Log
 - Implemented `include/falcon.h`, `src/falcon_internal.h`, `src/shake256.c`, `src/prng.c`, `src/aes256_ctr_drbg.c`, `Makefile`, `tools/audit.sh`, `.gitignore`.
