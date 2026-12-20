@@ -61,22 +61,24 @@ static int trim_i8_encode(uint8_t *dst, const int8_t *src, size_t n, unsigned b)
     uint32_t acc = 0u;
     unsigned acc_len = 0u;
     uint32_t mask = (1u << b) - 1u;
-    int32_t lim = (int32_t)(1u << (b - 1u));
+    uint32_t lim = 1u << (b - 1u);
+    uint32_t bad = 0u;
     size_t i, u = 0u;
 
     for (i = 0u; i < n; i++) {
         int32_t v = (int32_t)src[i];
-        if (v <= -lim || v >= lim) {
-            return FALCON_ERR_BADARG;
-        }
-        acc = (acc << b) | ((uint32_t)v & mask);
+        uint32_t uv = (uint32_t)v;
+        /* Branchless range check: valid iff -(lim - 1) <= v <= (lim - 1). */
+        uint32_t shifted = uv + (lim - 1u);
+        bad |= (uint32_t)(shifted >> 31u) | (uint32_t)(((2u * lim - 2u) - shifted) >> 31u);
+        acc = (acc << b) | (uv & mask);
         acc_len += b;
         while (acc_len >= 8u) {
             acc_len -= 8u;
             dst[u++] = (uint8_t)(acc >> acc_len);
         }
     }
-    return FALCON_OK;
+    return bad ? FALCON_ERR_BADARG : FALCON_OK;
 }
 
 static int trim_i8_decode(int8_t *dst, size_t n, unsigned b, const uint8_t *src)
