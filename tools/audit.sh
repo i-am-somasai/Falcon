@@ -237,6 +237,11 @@ if [ $? -ne 0 ]; then
     FAIL=1
 fi
 
+echo "=== [6/6] Spec traceability check ==="
+if ! python3 tools/trace_check.py; then
+    FAIL=1
+fi
+
 rm -f "$LIB_SO"
 
 if [ "$FAIL" -ne 0 ]; then
