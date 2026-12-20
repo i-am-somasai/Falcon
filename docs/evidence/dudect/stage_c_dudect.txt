@@ -1,0 +1,35 @@
+commit: 5cfb08ba91006aa9be86a30f95d84e89a2d18335
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+pinned: taskset -c 0
+date: 2026-12-20T22:02:14+05:30
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/dudect.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/dudect
+taskset -c 0 ./build/dudect
+dudect: N=1000000 measurements/run, 3 runs/target, strict |t|<4.5, pos_ctrl |t|>10.0
+  pos_ctrl_leaky_cmp         run 1 (N=1000000): max|t| = 107358.300 [PASS]
+  pos_ctrl_leaky_cmp         run 2 (N=1000000): max|t| = 164492.115 [PASS]
+  pos_ctrl_leaky_cmp         run 3 (N=1000000): max|t| = 109508.605 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 1 (N=1000000): max|t| =   0.301 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 2 (N=1000000): max|t| =   0.800 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 3 (N=1000000): max|t| =   0.110 [PASS]
+  base_sampler_zero_vs_rand  run 1 (N=1000000): max|t| =   1.481 [PASS]
+  base_sampler_zero_vs_rand  run 2 (N=1000000): max|t| =   2.125 [PASS]
+  base_sampler_zero_vs_rand  run 3 (N=1000000): max|t| =   0.511 [PASS]
+  base_sampler_ones_vs_rand  run 1 (N=1000000): max|t| =   1.553 [PASS]
+  base_sampler_ones_vs_rand  run 2 (N=1000000): max|t| =   0.941 [PASS]
+  base_sampler_ones_vs_rand  run 3 (N=1000000): max|t| =   0.981 [PASS]
+  approx_exp_fixed_vs_rand   run 1 (N=1000000): max|t| =   1.070 [PASS]
+  approx_exp_fixed_vs_rand   run 2 (N=1000000): max|t| =   0.766 [PASS]
+  approx_exp_fixed_vs_rand   run 3 (N=1000000): max|t| =   0.591 [PASS]
+  sk_encode_512_success      run 1 (N=1000000): max|t| =   1.111 [PASS]
+  sk_encode_512_success      run 2 (N=1000000): max|t| =   1.367 [PASS]
+  sk_encode_512_success      run 3 (N=1000000): max|t| =   2.690 [PASS]
+  sk_decode_512_success      run 1 (N=1000000): max|t| = 206.885 [FAIL]
+  sk_decode_512_success      run 2 (N=1000000): max|t| = 143.302 [FAIL]
+  sk_decode_512_success      run 3 (N=1000000): max|t| = 150.882 [FAIL]
+  sampler_z_info             run 1 (N=1000000): max|t| =   1.093 [INFO]
+  sampler_z_info             run 2 (N=1000000): max|t| =   1.098 [INFO]
+  sampler_z_info             run 3 (N=1000000): max|t| =   2.136 [INFO]
+sink=13866318967876594989
+make: *** [Makefile:73: dudect] Error 1

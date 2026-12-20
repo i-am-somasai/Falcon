@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long test-params interop bench san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all test test-long test-params interop bench dudect san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -67,6 +67,10 @@ bench: tests/bench.c tools/ref_bench.c $(SRC) include/falcon.h src/falcon_intern
 	@./$(BUILD_DIR)/bench
 	@echo "=== Reference Implementation (refs/falcon-impl, gcc -O2 -ffp-contract=off) ==="
 	@./$(BUILD_DIR)/ref_bench
+
+dudect: tests/dudect.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) tests/dudect.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/dudect
+	taskset -c 0 ./$(BUILD_DIR)/dudect
 
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \

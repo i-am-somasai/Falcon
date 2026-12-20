@@ -1,0 +1,34 @@
+commit: 5cfb08ba91006aa9be86a30f95d84e89a2d18335 + branchless trim_i8_decode
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+pinned: taskset -c 0
+date: 2026-12-20T22:07:01+05:30
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/dudect.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/dudect
+taskset -c 0 ./build/dudect
+dudect: N=1000000 measurements/run, 3 runs/target, strict |t|<4.5, pos_ctrl |t|>10.0
+  pos_ctrl_leaky_cmp         run 1 (N=1000000): max|t| = 107781.694 [PASS]
+  pos_ctrl_leaky_cmp         run 2 (N=1000000): max|t| = 162097.271 [PASS]
+  pos_ctrl_leaky_cmp         run 3 (N=1000000): max|t| = 110446.776 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 1 (N=1000000): max|t| =   0.569 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 2 (N=1000000): max|t| =   1.385 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 3 (N=1000000): max|t| =   0.696 [PASS]
+  base_sampler_zero_vs_rand  run 1 (N=1000000): max|t| =   0.883 [PASS]
+  base_sampler_zero_vs_rand  run 2 (N=1000000): max|t| =   0.972 [PASS]
+  base_sampler_zero_vs_rand  run 3 (N=1000000): max|t| =   1.184 [PASS]
+  base_sampler_ones_vs_rand  run 1 (N=1000000): max|t| =   1.278 [PASS]
+  base_sampler_ones_vs_rand  run 2 (N=1000000): max|t| =   1.738 [PASS]
+  base_sampler_ones_vs_rand  run 3 (N=1000000): max|t| =   0.464 [PASS]
+  approx_exp_fixed_vs_rand   run 1 (N=1000000): max|t| =   0.897 [PASS]
+  approx_exp_fixed_vs_rand   run 2 (N=1000000): max|t| =   2.491 [PASS]
+  approx_exp_fixed_vs_rand   run 3 (N=1000000): max|t| =   0.862 [PASS]
+  sk_encode_512_success      run 1 (N=1000000): max|t| =   1.318 [PASS]
+  sk_encode_512_success      run 2 (N=1000000): max|t| =   1.503 [PASS]
+  sk_encode_512_success      run 3 (N=1000000): max|t| =   2.032 [PASS]
+  sk_decode_512_success      run 1 (N=1000000): max|t| =   2.467 [PASS]
+  sk_decode_512_success      run 2 (N=1000000): max|t| =   1.150 [PASS]
+  sk_decode_512_success      run 3 (N=1000000): max|t| =   1.308 [PASS]
+  sampler_z_info             run 1 (N=1000000): max|t| =   1.124 [INFO]
+  sampler_z_info             run 2 (N=1000000): max|t| =   0.761 [INFO]
+  sampler_z_info             run 3 (N=1000000): max|t| =   1.259 [INFO]
+sink=13866318967876594989

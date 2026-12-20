@@ -85,11 +85,11 @@ static int trim_i8_decode(int8_t *dst, size_t n, unsigned b, const uint8_t *src)
     unsigned acc_len = 0u;
     uint32_t mask = (1u << b) - 1u;
     uint32_t sign_bit = 1u << (b - 1u);
-    int32_t min_val = -(int32_t)sign_bit;
+    uint32_t bad = 0u;
     size_t i, u = 0u;
 
     for (i = 0u; i < n; i++) {
-        uint32_t raw;
+        uint32_t raw, neg;
         int32_t v;
         while (acc_len < b) {
             acc = (acc << 8u) | (uint32_t)src[u++];
@@ -97,13 +97,13 @@ static int trim_i8_decode(int8_t *dst, size_t n, unsigned b, const uint8_t *src)
         }
         acc_len -= b;
         raw = (acc >> acc_len) & mask;
-        v = (raw & sign_bit) ? (int32_t)(raw | ~mask) : (int32_t)raw;
-        if (v == min_val) {
-            return FALCON_ERR_FORMAT;
-        }
+        neg = (uint32_t)(0u - ((raw >> (b - 1u)) & 1u));
+        /* Branchless sign-extension and forbidden-minimum (-2^(b-1)) accumulation. */
+        v = (int32_t)(raw | (neg & ~mask));
+        bad |= (uint32_t)(((raw ^ sign_bit) - 1u) >> 31u);
         dst[i] = (int8_t)v;
     }
-    return FALCON_OK;
+    return bad ? FALCON_ERR_FORMAT : FALCON_OK;
 }
 
 int falcon_pk_encode(uint8_t *dst, size_t dst_len, const uint16_t *h, unsigned logn)
