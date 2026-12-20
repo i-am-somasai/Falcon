@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 3 complete — awaiting review before Phase 4)
+Last updated: 2026-12-20 (Phase 4 complete — awaiting review before Phase 5)
 
 ## Phase Status
 
@@ -8,9 +8,10 @@ Last updated: 2026-12-20 (Phase 3 complete — awaiting review before Phase 4)
 |---|---|---|---|---|
 | 0 | Download spec, extract text, `SPEC_NOTES.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md` | **DONE (approved)** | N/A (no C code yet) | Revised per Q1–Q5 & empirical `BaseSampler`/keygen checks |
 | 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | Ref C PRNG refill/tail-drop vectors added; 52/52 tests pass |
-| 2 | `zq` + NTT | **DONE (awaiting review)** | **PASS (100.00% cov)** | 40/40 tests pass (normal & ASan+UBSan); `zq_tables.h` generated |
+| 2 | `zq` + NTT | **DONE (approved)** | **PASS (100.00% cov)** | 40/40 tests; `falcon_mq_pow` moved into `tests/test_zq.c` |
 | 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
-| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Ready — awaiting go-ahead | — | — |
+| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (awaiting review)** | **PASS (99.86% cov)** | 29/29 tests; 3,072/3,072 official sampler traces exact |
+| 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Ready — awaiting go-ahead | — | — |
 | 3 | `fft` | Pending | — | — |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |
 | 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Pending | — | — |
@@ -49,7 +50,15 @@ Last updated: 2026-12-20 (Phase 3 complete — awaiting review before Phase 4)
 
 ## Next Step
 
-Waiting for user review of **Phase 3 (`fft`)** and decision on `falcon_mq_pow` before starting **Phase 4 (`gauss` samplers)**.
+Waiting for user review of **Phase 4 (`gauss`)** and go-ahead for **Phase 5 (`bigint` + `keygen`)**.
+
+## Phase 4 Log
+- Wrote `tests/test_gauss.c` first: Table 3.1 sums and exact `RCDT[i]` / `RCDT[i]-1` boundaries; all 16 Table 3.2 vectors; all 1,024 `test-vector-sampler-falcon512.txt` and 2,048 `test-vector-sampler-falcon1024.txt` traces (exact `z` and exact byte count); `ApproxExp` 10,005-point grid vs `exp(-x)` (`max_abs_err = 4.441e-16`, `max_rel_err = 6.274e-16`); `BerExp` edge cases (`x = 0, ccs = 1`, negative clamp, `s >= 64` saturation); deterministic fixed-seed distribution tests for `BaseSampler` (chi2 `3.767` / df=9, `N=200k`), `BerExp` (3 rates within 4σ, `N=50k` each), and `SamplerZ` (2 parameter pairs, mean/var/chi2, `N=100k` each).
+- Implemented `src/gauss.c` with single constant-time `falcon_base_sampler_core(lo, hi)`, LE PRNG wrapper `falcon_base_sampler`, BE 9-byte test hook `falcon_base_sampler_from_bytes`, portable `64×64→128` `mul64_shr63` (no `__int128`), branchless `min(s, 63)`, exact IEEE `binary64` `ln(2)` and `1/ln(2)`, negative-`x` clamp, and isolated `sigma -> (1/sigma, dss, ccs)` conversion in `sampler_z_core`.
+- `make test`: `test_gauss` 29/29, `test_fft` 50/50, `test_shake_prng_drbg` 52/52, `test_zq` 40/40 (171/171 passed).
+- `make san` (ASan + UBSan): 171/171 passed.
+- `make audit`: PASS — 735/736 lines (99.86%), 61/61 declared functions defined, 0 forbidden tokens, 0 skipped tests, 0 uncovered functions. (Single uncovered line in `gauss.c` is the defensive `if (r < 0.0) r = 0.0;` rounding guard.)
+- Note: `falcon_ber_exp` is currently called only from tests because `sampler_z_core` calls `falcon_ber_exp_with_fn` directly via adapter; will revisit before Phase 7's `AUDIT_STRICT_CALLERS=1` gate (either call `falcon_ber_exp` from `falcon_sampler_z` or drop the redundant wrapper).
 
 ## Phase 3 Log
 - Extended `tools/gen_tables.py` to generate `src/fft_tables.h` (1024 IEEE 754 binary64 hex-literal twiddles for `exp(i*pi*bitrev10(k)/1024)` with unit-modulus self-checks).

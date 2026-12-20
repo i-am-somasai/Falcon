@@ -149,4 +149,25 @@ void falcon_fft_from_u16(double *d, const uint16_t *src, unsigned logn);
 void falcon_fft_round_to_i64(int64_t *dst, const double *src, unsigned logn);
 void falcon_fft_round_to_i16(int16_t *dst, const double *src, unsigned logn);
 
+/*
+ * Discrete Gaussian samplers (Section 3.9.3, Algorithms 12-15, Tables 3.1-3.2).
+ *
+ * Byte-order contract for BaseSampler:
+ *  - falcon_base_sampler_core(lo, hi) takes the 72-bit unsigned integer directly
+ *    (lo = bits 0..63, hi = bits 64..71) and scans RCDT[0..17] in constant time.
+ *  - falcon_base_sampler(p) draws from falcon_prng in little-endian order
+ *    (lo = get_u64(p), hi = get_u8(p)), matching refs/falcon-impl/sign.c.
+ *  - falcon_base_sampler_from_bytes(u_be) decodes a 9-byte big-endian array
+ *    matching Table 3.2 and test-vector-sampler-falcon*.txt (test hook).
+ */
+int falcon_base_sampler_core(uint64_t lo, uint8_t hi);
+int falcon_base_sampler(falcon_prng *p);
+int falcon_base_sampler_from_bytes(const uint8_t u_be[9]);
+uint64_t falcon_approx_exp(double x, double ccs);
+int falcon_ber_exp(falcon_prng *p, double x, double ccs);
+int falcon_ber_exp_with_fn(double x, double ccs, uint8_t (*get_u8)(void *), void *ctx);
+int falcon_sampler_z(falcon_prng *p, double mu, double sigma, double sigma_min);
+int falcon_sampler_z_with_fn(double mu, double sigma, double sigma_min,
+                             uint8_t (*get_u8)(void *), void *ctx);
+
 #endif /* FALCON_INTERNAL_H */
