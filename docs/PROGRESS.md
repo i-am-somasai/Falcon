@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 8 complete — awaiting review before Phase 9)
+Last updated: 2026-12-20 (Phase 9 complete — awaiting review before Phase 10)
 
 ## Phase Status
 
@@ -16,8 +16,8 @@ Last updated: 2026-12-20 (Phase 8 complete — awaiting review before Phase 9)
 | 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
 | 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
 | 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (approved + cleanup `14384c2`)** | **PASS (99.51% cov)** | 220/220 `falcon.py` sigs; cross-key reject; 5 unused removed |
-| 8 | `verify` + `codec` + public API | **DONE (awaiting review)** | **PASS (99.16% cov, strict)** | 200/200 KATs verified; `AUDIT_STRICT_CALLERS=1` enabled |
-| 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
+| 8 | `verify` + `codec` + public API | **DONE (approved + cleanup `cad283b`)** | **PASS (99.16% cov, strict)** | 200/200 KATs NTRU eq; scratch align; `test-params` CI |
+| 9 | KAT harness + reference interop | **DONE (awaiting review)** | **PASS (99.16% cov, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
 | 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
 | 11 | Final spec-by-spec audit + `README.md` + `DESIGN.md` | Pending | — | — |
 
@@ -49,7 +49,25 @@ Last updated: 2026-12-20 (Phase 8 complete — awaiting review before Phase 9)
 
 ## Next Step
 
-Waiting for user review of **Phase 8 (`verify` + `codec` + public API)** and go-ahead for **Phase 9 (KAT harness & reference interop)**.
+Waiting for user review of **Phase 9 (KAT harness + reference interop)** and go-ahead for **Phase 10 (benchmarks + `dudect` + fuzzing ≥10M execs)**.
+
+## Phase 9 Log
+- Added standalone reference interop binary `tools/ref_tool.c` (linked ONLY against `refs/falcon-impl/Falcon-impl-20211101`) and our driver `tools/kat_interop.c` (linked ONLY against `src/`), orchestrated via `tools/run_interop.sh` and `make interop`.
+- **Full Round-3 KAT check & byte-exact signing (`nist.c` draw order: discard 48 B keygen seed, draw 40 B nonce, draw 48 B sign seed → SHAKE256 → PRNG):**
+  - `falcon512-KAT.rsp`: **100/100 verified**, `nonce_exact = 100/100`, `sm_valid = 100/100`, **`sm_byte_exact = 100/100`**.
+  - `falcon1024-KAT.rsp`: **100/100 verified**, `nonce_exact = 100/100`, `sm_valid = 100/100`, **`sm_byte_exact = 100/100`**.
+- **Bidirectional KAT-key interop (tamper rejected on every signature):**
+  - Ours signs → ref verifies: **100/100** (Falcon-512) + **100/100** (Falcon-1024).
+  - Ref signs → ours verifies: **100/100** (Falcon-512) + **100/100** (Falcon-1024).
+- **Cross-keygen interop:** `our keygen → ref sign → both verify` and `ref keygen → our sign → both verify` both pass at **Falcon-512** and **Falcon-1024**.
+- Byte-exact keygen remains out of scope per approved Q/Phase-9 decision (`refs/falcon-impl/keygen.c` uses `gauss_1024_12289[]` CDF table).
+
+## Phase 8 Cleanup Log (`cad283b`)
+- Verified `14384c2` items (5 helpers removed, `falcon_memzero` merged, `falcon_verify_raw` in `src/verify.c`, cross-key rejection, 220/220 `falcon.py` sigs, signing times in `docs/DESIGN.md`).
+- Verified exact `f*G - g*F = q` and coefficient ranges on all 200/200 KAT secret keys (`test_codec_api`: 139/139).
+- Documented 8-byte `scratch` alignment and decode-only `cc=10` format in `include/falcon.h`; all 8 `src/falcon.c` entry points reject offsets `1..7` with `FALCON_ERR_BADARG` under UBSan.
+- Added `tests/params_api_test.c` (`logn=3..8`, `-DFALCON_TEST_PARAMS`, 72/72 `-O2` + ASan/UBSan) wired to `make test-params` and a separate CI job in `.github/workflows/ci.yml`.
+- Defaulted `AUDIT_STRICT_CALLERS` to `1` in `tools/audit.sh` (`make audit-fast`: 2363/2383 = 99.16%).
 
 ## Phase 8 Log
 - Implemented `src/codec.c`: public key (`0x00+logn`, 14-bit BE `h_i < q`, `897/1793 B`), secret key (`0x50+logn`, trimmed `f,g` + 8-bit `F`, forbids `-2^(b-1)` and `-128`, recomputes `G` and checks `f` invertible, `1281/2305 B`), Alg. 17/18 compressed signatures (`0x30+logn`, `666/1280 B`), optional `cc=10` uncompressed 12-bit signed signatures (`0x50+logn`, forbids `-2048`, `809/1577 B`), and NIST signed-message framing (`esig_len` BE + 40 B nonce + `msg` + `0x20+logn` + minimal Golomb-Rice `s2`).

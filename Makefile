@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long test-params san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all test test-long test-params interop san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -48,6 +48,17 @@ test-params: tests/params_api_test.c $(SRC) include/falcon.h src/falcon_internal
 	$(CC) $(SANFLAGS) -DFALCON_TEST_PARAMS tests/params_api_test.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/params_api_test_san
 	./$(BUILD_DIR)/params_api_test
 	./$(BUILD_DIR)/params_api_test_san
+
+REF_DIR := refs/falcon-impl/Falcon-impl-20211101
+REF_SRC := $(REF_DIR)/codec.c $(REF_DIR)/common.c $(REF_DIR)/falcon.c $(REF_DIR)/fft.c \
+           $(REF_DIR)/fpr.c $(REF_DIR)/keygen.c $(REF_DIR)/rng.c $(REF_DIR)/shake.c \
+           $(REF_DIR)/sign.c $(REF_DIR)/vrfy.c
+
+interop: tools/ref_tool.c tools/kat_interop.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) -O2 -I$(REF_DIR) tools/ref_tool.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_tool
+	$(CC) $(CFLAGS) tools/kat_interop.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/kat_interop
+	@chmod +x tools/run_interop.sh
+	@./tools/run_interop.sh
 
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \
