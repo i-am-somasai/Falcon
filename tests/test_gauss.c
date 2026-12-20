@@ -445,8 +445,18 @@ static void test_distributions_deterministic(void)
     }
 }
 
+static void test_alg12_base_sampler_only(void)
+{
+    CHECK(falcon_base_sampler_core(0ULL, 0u) == 18, "alg12: 0 < all 18 RCDT entries");
+    CHECK(falcon_base_sampler_core(0xF7F42ED3AC391801ULL, 0xA3u) == 1, "alg12: RCDT[0]-1 -> 1");
+    CHECK(falcon_base_sampler_core(0xF7F42ED3AC391802ULL, 0xA3u) == 0, "alg12: RCDT[0] -> 0");
+    CHECK(falcon_base_sampler_core(0x0000000000000000ULL, 0x00u) == 18, "alg12: min 72-bit -> 18");
+    CHECK(falcon_base_sampler_core(0xFFFFFFFFFFFFFFFFULL, 0xFFu) == 0, "alg12: max 72-bit -> 0");
+}
+
 int main(void)
 {
+    test_alg12_base_sampler_only();
     test_table31_and_boundaries();
     test_samplerz_table32();
     check_sampler_vector_file(

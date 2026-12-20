@@ -883,6 +883,49 @@ static void test_ntrugen_fast_and_restarts(void)
     falcon_prng_wipe(&rng);
 }
 
+static void test_alg5_ntrugen_only(void)
+{
+    static uint64_t scratch[FALCON_KEYGEN_TMP_SIZE(4u) / 8u];
+    int8_t f[16], g[16], F[16], G[16];
+    uint16_t h[16];
+    int64_t eqtmp[16];
+    falcon_prng rng;
+    falcon_shake256_ctx sc;
+
+    falcon_shake256_init(&sc);
+    falcon_shake256_inject(&sc, (const uint8_t *)"alg5-ntrugen-only", 17u);
+    falcon_shake256_flip(&sc);
+    falcon_prng_seed(&rng, &sc);
+    CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 4u, scratch, sizeof(scratch)) == FALCON_OK &&
+          falcon_keygen_check_ntru_eq(f, g, F, G, 4u, eqtmp),
+          "alg5 dedicated ntrugen test");
+    falcon_prng_wipe(&rng);
+}
+
+static void test_alg6_ntrusolve_only(void)
+{
+    static uint64_t scratch[FALCON_KEYGEN_TMP_SIZE(3u) / 8u];
+    int8_t f[8], g[8], F[8], G[8], G2[8];
+    uint16_t h[8], ztmp[5u * 8u];
+    int64_t eqtmp[8];
+    falcon_prng rng;
+    falcon_shake256_ctx sc;
+
+    falcon_shake256_init(&sc);
+    falcon_shake256_inject(&sc, (const uint8_t *)"alg6-ntrusolve-only", 19u);
+    falcon_shake256_flip(&sc);
+    falcon_prng_seed(&rng, &sc);
+    CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, scratch, sizeof(scratch)) == FALCON_OK,
+          "alg6 source key generated");
+    CHECK(falcon_keygen_ntrusolve(F, G2, f, g, 3u, scratch, sizeof(scratch)) == FALCON_OK &&
+          falcon_keygen_check_ntru_eq(f, g, F, G2, 3u, eqtmp),
+          "alg6 dedicated ntrusolve test");
+    CHECK(falcon_keygen_complete_G(G2, f, g, F, 3u, ztmp) == FALCON_OK &&
+          memcmp(G, G2, 8u) == 0,
+          "aux complete_G exact match");
+    falcon_prng_wipe(&rng);
+}
+
 int main(void)
 {
     test_bi_basic_and_add_sub();
@@ -895,6 +938,8 @@ int main(void)
     test_keygen_filters_and_failures();
     test_sample_fg_stats();
     test_ntrugen_fast_and_restarts();
+    test_alg5_ntrugen_only();
+    test_alg6_ntrusolve_only();
 
     printf("test_bigint_keygen: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;

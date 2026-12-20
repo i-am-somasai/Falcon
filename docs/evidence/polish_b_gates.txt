@@ -1,0 +1,273 @@
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/test_bigint_keygen.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_bigint_keygen
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/test_codec_api.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_codec_api
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/test_gauss.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_gauss
+--- Running build/test_bigint_keygen ---
+  sample_fg n= 8 (N= 1600): sigma_fg=32.425 std_f=32.477 std_g=33.822 mean=(0.21,-0.36)
+  sample_fg n=16 (N= 3200): sigma_fg=22.928 std_f=22.574 std_g=22.973 mean=(0.47,-0.68)
+  sample_fg n=32 (N= 6400): sigma_fg=16.213 std_f=16.090 std_g=16.154 mean=(-0.11,0.33)
+  sample_fg n=64 (N=12800): sigma_fg=11.464 std_f=11.456 std_g=11.480 mean=(0.17,0.16)
+test_bigint_keygen: 154 passed, 0 failed
+--- Running build/test_codec_api ---
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+test_codec_api: 148 passed, 0 failed
+--- Running build/test_ffldl ---
+  oracle n= 8: gram=(1.455e-11,1.819e-11,1.637e-11) det_rel=7.894e-16 raw=9.095e-12 norm=1.249e-15
+  oracle n=16: gram=(1.273e-11,3.274e-11,7.276e-11) det_rel=1.579e-15 raw=2.547e-11 norm=2.331e-15
+  oracle n=64: gram=(6.548e-11,1.310e-10,2.910e-10) det_rel=2.526e-14 raw=5.821e-11 norm=1.954e-14
+  real n= 512: treesize=5120 recon_rel=(2.336e-18,9.345e-18,1.495e-16) leaf_sigma=[1.302311, 1.716350] vs [1.277834, 1.8205]
+  real n=1024: treesize=11264 recon_rel=(9.401e-19,6.267e-18,1.178e-16) leaf_sigma=[1.304844, 1.768276] vs [1.298280, 1.8205]
+test_ffldl: 91 passed, 0 failed
+--- Running build/test_fft ---
+  roundtrip logn=1..10: max_err=8.527e-14 (tol=2.0e-12)
+  oracle n= 16: fft=3.553e-14 split=3.197e-14 merge=6.395e-14 ldl_L10=3.926e-17 ldl_D11=2.606e-15 (tol=1.0e-12)
+  oracle n= 64: fft=1.421e-13 split=9.948e-14 merge=1.847e-13 ldl_L10=1.561e-17 ldl_D11=8.770e-15 (tol=5.0e-12)
+  oracle n=512: fft=1.364e-12 split=9.095e-13 merge=1.819e-12 ldl_L10=2.776e-17 ldl_D11=4.547e-13 (tol=5.0e-11)
+  split/merge logn=1..10: split_err=2.274e-13 (tol=5.0e-12) merge_err=2.274e-13 (tol=5.0e-12)
+  alg ops n=64: addsub=1.421e-14 neg=0.000e+00 adj=7.105e-15 const=2.842e-14 (tol=1.0e-12) | mul=1.023e-12 mul_adj=9.095e-13 (tol=2.0e-11) | mul_sa=1.164e-10 (tol=2.0e-09)
+  div/invnorm2 n=16: div_err=1.776e-15 invnorm2_err=1.925e-17 (tol=5.0e-14)
+  LDL* identity n=16: G10_err=1.110e-16 G11_err=1.214e-16 (tol=5.0e-15)
+test_fft: 50 passed, 0 failed
+--- Running build/test_gauss ---
+  sampler vectors refs/falcon-round3/falcon-round3/Supporting_Documentation/additional/test-vector-sampler-falcon512.txt: 1024 checked, 0 mismatched
+  sampler vectors refs/falcon-round3/falcon-round3/Supporting_Documentation/additional/test-vector-sampler-falcon1024.txt: 2048 checked, 0 mismatched
+  ApproxExp grid (10005 pts): max_abs_err=4.441e-16 max_rel_err=6.274e-16
+  BaseSampler chi2 (df=9, N=200000): 3.767 (threshold < 27.88)
+  BerExp(x=0.0, ccs=1.00): rate=1.00000 exp=1.00000 (tol=0.00000)
+  BerExp(x=0.5, ccs=0.80): rate=0.48734 exp=0.48522 (tol=0.00894)
+  BerExp(x=2.0, ccs=0.75): rate=0.10210 exp=0.10150 (tol=0.00540)
+  SamplerZ(mid              mu=    0.30 sig=1.5000): mean=  0.2973 var=2.2540 (exp 2.2500) chi2=3.707 (df=10, <29.59)
+  SamplerZ(neg              mu=   -5.75 sig=1.7000): mean= -5.7569 var=2.9091 (exp 2.8900) chi2=11.771 (df=10, <29.59)
+  SamplerZ(sigma=sigma_min  mu=    0.25 sig=1.2778): mean=  0.2478 var=1.6324 (exp 1.6329) chi2=7.070 (df=10, <29.59)
+  SamplerZ(sigma=sigma_max  mu=   -0.40 sig=1.8205): mean= -0.3972 var=3.3448 (exp 3.3142) chi2=9.262 (df=10, <29.59)
+  SamplerZ(mu=0 exact int   mu=    0.00 sig=1.5000): mean= -0.0010 var=2.2406 (exp 2.2500) chi2=12.202 (df=10, <29.59)
+  SamplerZ(mu=-12 exact int mu=  -12.00 sig=1.6000): mean=-12.0001 var=2.5471 (exp 2.5600) chi2=16.951 (df=10, <29.59)
+  SamplerZ(mu=+4999.25      mu= 4999.25 sig=1.5000): mean=4999.2483 var=2.2560 (exp 2.2500) chi2=2.111 (df=10, <29.59)
+  SamplerZ(mu=-4999.75      mu=-4999.75 sig=1.7000): mean=-4999.7428 var=2.9127 (exp 2.8900) chi2=10.986 (df=10, <29.59)
+test_gauss: 52 passed, 0 failed
+--- Running build/test_rns ---
+  RNS primes verified: 384 primes, min=2139033601, max=2147473409 (all Miller-Rabin + root checked)
+test_rns: 56 passed, 0 failed
+--- Running build/test_shake_prng_drbg ---
+test_shake_prng_drbg: 52 passed, 0 failed
+--- Running build/test_sign ---
+  sign/verify n=   8: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  16: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  32: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  64: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n= 512: 10/10 valid (tampered msg & s2 rejected)
+  sign/verify n=1024: 10/10 valid (tampered msg & s2 rejected)
+  resample trigger test (n=8): norm_resamples=2
+  resample trigger test (n=8, sbytelen=50): comp_resamples=23
+  Falcon-512 1000-sig stats:
+    mean ||s||^2 = 28131765 (expected 28127873, bound 34034726)
+    s2 per-coeff std = 165.7599 (sigma = 165.7366), mean = -0.0962
+    norm_resamples = 0 (0.0000/sig), comp_resamples = 0 (0.0000/sig)
+test_sign: 2082 passed, 0 failed
+--- Running build/test_zq ---
+test_zq: 40 passed, 0 failed
+--- Running build/long_keygen (long) ---
+  NTRUGen n= 8: 200/200 keys, 3769 att (5.31%), 5576.8 ms (27.88 ms/key)
+    restarts: fglim=0 res=2868 inv=0 sqn=381 gs=276 ns_bad=42 ns_int=2 fgrng=0 eq=0 h=0
+  NTRUGen n=16: 100/100 keys, 1952 att (5.12%), 2867.8 ms (28.68 ms/key)
+    restarts: fglim=0 res=1480 inv=0 sqn=212 gs=155 ns_bad=5 ns_int=0 fgrng=0 eq=0 h=0
+  NTRUGen n=32: 30/30 keys, 634 att (4.73%), 937.3 ms (31.24 ms/key)
+    restarts: fglim=0 res=484 inv=0 sqn=68 gs=51 ns_bad=1 ns_int=0 fgrng=0 eq=0 h=0
+  NTRUGen n=64: 10/10 keys, 126 att (7.94%), 204.2 ms (20.42 ms/key)
+    restarts: fglim=0 res=90 inv=0 sqn=17 gs=9 ns_bad=0 ns_int=0 fgrng=0 eq=0 h=0
+long_keygen: 8 passed, 0 failed
+--- Running build/long_keygen_5c (long) ---
+
+=== sample_fg std/mean check at n=512, 1024 (4 SE thresholds) ===
+  n= 512 (N=102400): sigma=4.0532 std=(4.0532, 4.0431) +/- 0.0358 | mean=(0.0097, -0.0133) +/- 0.0507
+  n=1024 (N=204800): sigma=2.8660 std=(2.8639, 2.8636) +/- 0.0179 | mean=(0.0105, -0.0031) +/- 0.0253
+
+=== Filter-only pass rates: Falcon-512 (20000 attempts, no NTRUSolve) ===
+  fg_limit     : 20000 / 20000 (100.00%)
+  res_odd      :  5021 / 20000 (25.11% of prior)
+  invertible   :  4820 / 5021 (96.00% of prior)
+  fg_sqnorm    :  2421 / 4820 (50.23% of prior)
+  gs_norm      :   482 / 2421 (19.91% of prior)
+  combined pass:   482 / 20000 (2.41%)
+
+=== Filter-only pass rates: Falcon-1024 (20000 attempts, no NTRUSolve) ===
+  fg_limit     : 19997 / 20000 (99.98%)
+  res_odd      :  4939 / 19997 (24.70% of prior)
+  invertible   :  4554 / 4939 (92.20% of prior)
+  fg_sqnorm    :  2322 / 4554 (50.99% of prior)
+  gs_norm      :   309 / 2322 (13.31% of prior)
+  combined pass:   309 / 20000 (1.54%)
+
+=== Phase 5c: Falcon-512 (60 keys, scratch=1048576 bytes) ===
+  keys: 60/60, attempts: 2763 (2.17% accept), canary_err: 0
+  scratch high-water mark: 451620 / 1048576 bytes (43.1%)
+  time/key: mean=116.17 ms, min=48.79 ms, max=349.86 ms
+  profile (total ms over 60 keys): sample_fg=4080.0 filters=10.6 ntrusolve=1427.2 compute_h=3.6
+  ntrusolve replay breakdown (ms): field_norm=74.5 binary_gcd=125.8 lift=215.8 reduce=984.7 (eq_bitlen_steps=1)
+  depth  max_fg (mean +/- std, max)    max_FG (mean +/- std, max)
+    0       4.08 +/-  0.28 (    5)      19.30 +/-  0.46 (   20)
+    1      11.02 +/-  0.13 (   12)      38.58 +/-  0.49 (   39)
+    2      24.63 +/-  0.48 (   25)      76.77 +/-  0.88 (   79)
+    3      50.70 +/-  0.61 (   52)     152.17 +/-  1.71 (  157)
+    4     101.68 +/-  1.06 (  104)     301.40 +/-  2.75 (  308)
+    5     201.72 +/-  1.96 (  206)     596.10 +/-  3.99 (  606)
+    6     399.37 +/-  3.41 (  408)    1182.35 +/-  6.56 ( 1198)
+    7     790.27 +/-  4.78 (  803)    2350.25 +/- 11.69 ( 2378)
+    8    1570.12 +/-  9.42 ( 1597)    4706.18 +/- 22.54 ( 4762)
+    9    3140.07 +/- 18.80 ( 3194)    3152.33 +/- 18.99 ( 3207)
+
+=== Phase 5c: Falcon-1024 (30 keys, scratch=1572864 bytes) ===
+  keys: 30/30, attempts: 2272 (1.32% accept), canary_err: 0
+  scratch high-water mark: 791916 / 1572864 bytes (50.3%)
+  time/key: mean=447.33 ms, min=181.58 ms, max=2711.90 ms
+  profile (total ms over 30 keys): sample_fg=4474.5 filters=23.4 ntrusolve=4566.5 compute_h=5.9
+  ntrusolve replay breakdown (ms): field_norm=197.6 binary_gcd=377.5 lift=631.0 reduce=3055.2 (eq_bitlen_steps=3)
+  depth  max_fg (mean +/- std, max)    max_FG (mean +/- std, max)
+    0       4.00 +/-  0.00 (    4)      19.70 +/-  0.46 (   20)
+    1      11.00 +/-  0.00 (   11)      38.87 +/-  0.43 (   40)
+    2      24.03 +/-  0.18 (   25)      77.30 +/-  0.82 (   79)
+    3      50.60 +/-  0.61 (   52)     152.83 +/-  1.27 (  155)
+    4     101.83 +/-  1.10 (  104)     302.77 +/-  2.36 (  307)
+    5     202.10 +/-  2.06 (  206)     598.77 +/-  3.33 (  606)
+    6     400.73 +/-  2.05 (  405)    1187.73 +/-  4.01 ( 1196)
+    7     793.40 +/-  3.79 (  801)    2361.30 +/-  7.98 ( 2377)
+    8    1576.30 +/-  5.97 ( 1590)    4703.27 +/- 12.56 ( 4722)
+    9    3137.87 +/-  9.69 ( 3162)    9405.47 +/- 23.71 ( 9441)
+   10    6275.60 +/- 19.32 ( 6324)    6287.53 +/- 19.74 ( 6336)
+
+long_keygen_5c: 10 passed, 0 failed
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc tests/test_bigint_keygen.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_bigint_keygen_san
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc tests/test_codec_api.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_codec_api_san
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc tests/test_gauss.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/test_gauss_san
+--- Running build/test_bigint_keygen_san (ASan+UBSan) ---
+  sample_fg n= 8 (N= 1600): sigma_fg=32.425 std_f=32.477 std_g=33.822 mean=(0.21,-0.36)
+  sample_fg n=16 (N= 3200): sigma_fg=22.928 std_f=22.574 std_g=22.973 mean=(0.47,-0.68)
+  sample_fg n=32 (N= 6400): sigma_fg=16.213 std_f=16.090 std_g=16.154 mean=(-0.11,0.33)
+  sample_fg n=64 (N=12800): sigma_fg=11.464 std_f=11.456 std_g=11.480 mean=(0.17,0.16)
+test_bigint_keygen: 154 passed, 0 failed
+--- Running build/test_codec_api_san (ASan+UBSan) ---
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+test_codec_api: 148 passed, 0 failed
+--- Running build/test_ffldl_san (ASan+UBSan) ---
+  oracle n= 8: gram=(1.455e-11,1.819e-11,1.637e-11) det_rel=7.894e-16 raw=9.095e-12 norm=1.249e-15
+  oracle n=16: gram=(1.273e-11,3.274e-11,7.276e-11) det_rel=1.579e-15 raw=2.547e-11 norm=2.331e-15
+  oracle n=64: gram=(6.548e-11,1.310e-10,2.910e-10) det_rel=2.526e-14 raw=5.821e-11 norm=1.954e-14
+  real n= 512: treesize=5120 recon_rel=(2.336e-18,9.345e-18,1.495e-16) leaf_sigma=[1.302311, 1.716350] vs [1.277834, 1.8205]
+  real n=1024: treesize=11264 recon_rel=(9.401e-19,6.267e-18,1.178e-16) leaf_sigma=[1.304844, 1.768276] vs [1.298280, 1.8205]
+test_ffldl: 91 passed, 0 failed
+--- Running build/test_fft_san (ASan+UBSan) ---
+  roundtrip logn=1..10: max_err=8.527e-14 (tol=2.0e-12)
+  oracle n= 16: fft=3.553e-14 split=3.197e-14 merge=6.395e-14 ldl_L10=3.926e-17 ldl_D11=2.606e-15 (tol=1.0e-12)
+  oracle n= 64: fft=1.421e-13 split=9.948e-14 merge=1.847e-13 ldl_L10=1.561e-17 ldl_D11=8.770e-15 (tol=5.0e-12)
+  oracle n=512: fft=1.364e-12 split=9.095e-13 merge=1.819e-12 ldl_L10=2.776e-17 ldl_D11=4.547e-13 (tol=5.0e-11)
+  split/merge logn=1..10: split_err=2.274e-13 (tol=5.0e-12) merge_err=2.274e-13 (tol=5.0e-12)
+  alg ops n=64: addsub=1.421e-14 neg=0.000e+00 adj=7.105e-15 const=2.842e-14 (tol=1.0e-12) | mul=1.023e-12 mul_adj=9.095e-13 (tol=2.0e-11) | mul_sa=1.164e-10 (tol=2.0e-09)
+  div/invnorm2 n=16: div_err=1.776e-15 invnorm2_err=1.925e-17 (tol=5.0e-14)
+  LDL* identity n=16: G10_err=1.110e-16 G11_err=1.214e-16 (tol=5.0e-15)
+test_fft: 50 passed, 0 failed
+--- Running build/test_gauss_san (ASan+UBSan) ---
+  sampler vectors refs/falcon-round3/falcon-round3/Supporting_Documentation/additional/test-vector-sampler-falcon512.txt: 1024 checked, 0 mismatched
+  sampler vectors refs/falcon-round3/falcon-round3/Supporting_Documentation/additional/test-vector-sampler-falcon1024.txt: 2048 checked, 0 mismatched
+  ApproxExp grid (10005 pts): max_abs_err=4.441e-16 max_rel_err=6.274e-16
+  BaseSampler chi2 (df=9, N=200000): 3.767 (threshold < 27.88)
+  BerExp(x=0.0, ccs=1.00): rate=1.00000 exp=1.00000 (tol=0.00000)
+  BerExp(x=0.5, ccs=0.80): rate=0.48734 exp=0.48522 (tol=0.00894)
+  BerExp(x=2.0, ccs=0.75): rate=0.10210 exp=0.10150 (tol=0.00540)
+  SamplerZ(mid              mu=    0.30 sig=1.5000): mean=  0.2973 var=2.2540 (exp 2.2500) chi2=3.707 (df=10, <29.59)
+  SamplerZ(neg              mu=   -5.75 sig=1.7000): mean= -5.7569 var=2.9091 (exp 2.8900) chi2=11.771 (df=10, <29.59)
+  SamplerZ(sigma=sigma_min  mu=    0.25 sig=1.2778): mean=  0.2478 var=1.6324 (exp 1.6329) chi2=7.070 (df=10, <29.59)
+  SamplerZ(sigma=sigma_max  mu=   -0.40 sig=1.8205): mean= -0.3972 var=3.3448 (exp 3.3142) chi2=9.262 (df=10, <29.59)
+  SamplerZ(mu=0 exact int   mu=    0.00 sig=1.5000): mean= -0.0010 var=2.2406 (exp 2.2500) chi2=12.202 (df=10, <29.59)
+  SamplerZ(mu=-12 exact int mu=  -12.00 sig=1.6000): mean=-12.0001 var=2.5471 (exp 2.5600) chi2=16.951 (df=10, <29.59)
+  SamplerZ(mu=+4999.25      mu= 4999.25 sig=1.5000): mean=4999.2483 var=2.2560 (exp 2.2500) chi2=2.111 (df=10, <29.59)
+  SamplerZ(mu=-4999.75      mu=-4999.75 sig=1.7000): mean=-4999.7428 var=2.9127 (exp 2.8900) chi2=10.986 (df=10, <29.59)
+test_gauss: 52 passed, 0 failed
+--- Running build/test_rns_san (ASan+UBSan) ---
+  RNS primes verified: 384 primes, min=2139033601, max=2147473409 (all Miller-Rabin + root checked)
+test_rns: 56 passed, 0 failed
+--- Running build/test_shake_prng_drbg_san (ASan+UBSan) ---
+test_shake_prng_drbg: 52 passed, 0 failed
+--- Running build/test_sign_san (ASan+UBSan) ---
+  sign/verify n=   8: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  16: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  32: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n=  64: 50/50 valid (tampered msg & s2 rejected)
+  sign/verify n= 512: 10/10 valid (tampered msg & s2 rejected)
+  sign/verify n=1024: 10/10 valid (tampered msg & s2 rejected)
+  resample trigger test (n=8): norm_resamples=2
+  resample trigger test (n=8, sbytelen=50): comp_resamples=23
+  Falcon-512 1000-sig stats:
+    mean ||s||^2 = 28131765 (expected 28127873, bound 34034726)
+    s2 per-coeff std = 165.7599 (sigma = 165.7366), mean = -0.0962
+    norm_resamples = 0 (0.0000/sig), comp_resamples = 0 (0.0000/sig)
+test_sign: 2082 passed, 0 failed
+--- Running build/test_zq_san (ASan+UBSan) ---
+test_zq: 40 passed, 0 failed
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc -DFALCON_TEST_PARAMS tests/params_api_test.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/params_api_test
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc -DFALCON_TEST_PARAMS tests/params_api_test.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/params_api_test_san
+./build/params_api_test
+  FALCON_TEST_PARAMS logn=3 (n=8): pk=15 sk=25 sig=52 sm=89 OK
+  FALCON_TEST_PARAMS logn=4 (n=16): pk=29 sk=49 sig=63 sm=99 OK
+  FALCON_TEST_PARAMS logn=5 (n=32): pk=57 sk=97 sig=82 sm=117 OK
+  FALCON_TEST_PARAMS logn=6 (n=64): pk=113 sk=177 sig=122 sm=154 OK
+  FALCON_TEST_PARAMS logn=7 (n=128): pk=225 sk=353 sig=200 sm=232 OK
+  FALCON_TEST_PARAMS logn=8 (n=256): pk=449 sk=641 sig=356 sm=385 OK
+params_api_test: 72 passed, 0 failed
+./build/params_api_test_san
+  FALCON_TEST_PARAMS logn=3 (n=8): pk=15 sk=25 sig=52 sm=89 OK
+  FALCON_TEST_PARAMS logn=4 (n=16): pk=29 sk=49 sig=63 sm=99 OK
+  FALCON_TEST_PARAMS logn=5 (n=32): pk=57 sk=97 sig=82 sm=117 OK
+  FALCON_TEST_PARAMS logn=6 (n=64): pk=113 sk=177 sig=122 sm=154 OK
+  FALCON_TEST_PARAMS logn=7 (n=128): pk=225 sk=353 sig=200 sm=232 OK
+  FALCON_TEST_PARAMS logn=8 (n=256): pk=449 sk=641 sig=356 sm=385 OK
+params_api_test: 72 passed, 0 failed
+gcc -O2 -Irefs/falcon-impl/Falcon-impl-20211101 tools/ref_tool.c refs/falcon-impl/Falcon-impl-20211101/codec.c refs/falcon-impl/Falcon-impl-20211101/common.c refs/falcon-impl/Falcon-impl-20211101/falcon.c refs/falcon-impl/Falcon-impl-20211101/fft.c refs/falcon-impl/Falcon-impl-20211101/fpr.c refs/falcon-impl/Falcon-impl-20211101/keygen.c refs/falcon-impl/Falcon-impl-20211101/rng.c refs/falcon-impl/Falcon-impl-20211101/shake.c refs/falcon-impl/Falcon-impl-20211101/sign.c refs/falcon-impl/Falcon-impl-20211101/vrfy.c -lm -o build/ref_tool
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tools/kat_interop.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/kat_interop
+=== [1/3] Full Round-3 KAT check & byte-exact signing ===
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+=== [2/3] Bidirectional KAT-key signing/verification (100 msgs x 2 degrees x 2 directions) ===
+our dump-kat-oursign (logn=9): signed 100 KAT entries
+ref batch-verify (logn=9): 100/100 our signatures verified (tamper rejected)
+our dump-kat-oursign (logn=10): signed 100 KAT entries
+ref batch-verify (logn=10): 100/100 our signatures verified (tamper rejected)
+ref batch-sign-kat (logn=9): signed 100 KAT entries
+our verify-bundle (logn=9): 100/100 ref signatures verified (tamper rejected)
+ref batch-sign-kat (logn=10): signed 100 KAT entries
+our verify-bundle (logn=10): 100/100 ref signatures verified (tamper rejected)
+=== [3/3] Cross-keygen interop (512 & 1024) ===
+  logn=9: our keygen -> ref sign -> both verify OK
+  logn=9: ref keygen -> our sign -> both verify OK
+  logn=10: our keygen -> ref sign -> both verify OK
+  logn=10: ref keygen -> our sign -> both verify OK
+INTEROP PASSED
+=== [1/5] Forbidden tokens check ===
+PASS: No forbidden tokens found.
+=== [2/5] Skipped / disabled tests check ===
+PASS: No skipped or disabled tests found.
+=== [3/5] Undefined symbol & declared-function check ===
+PASS: All declared functions (129) are defined.
+=== [4/5] Caller check (production callers vs test hooks / pending higher layers) ===
+PASS: All internal functions have production callers or are allow-listed test hooks.
+=== [5/5] gcov coverage check (>= 95% line coverage, zero 0% functions) ===
+INFO: AUDIT_FAST=1 (scaled-down long tests for CI coverage)
+  aes256_ctr_drbg.c: 100.00% of 117 lines
+  bigint.c: 99.69% of 319 lines
+  codec.c: 100.00% of 294 lines
+  falcon.c: 99.12% of 226 lines
+  ffldl.c: 100.00% of 69 lines
+  fft.c: 100.00% of 203 lines
+  gauss.c: 100.00% of 116 lines
+  keygen.c: 98.04% of 358 lines
+  prng.c: 100.00% of 79 lines
+  rns.c: 100.00% of 239 lines
+  shake256.c: 100.00% of 90 lines
+  sign.c: 98.45% of 129 lines
+  verify.c: 100.00% of 21 lines
+  zq.c: 100.00% of 124 lines
+Overall src/ line coverage: 2372/2384 (99.50%)
+PASS: Coverage meets >= 95% threshold with zero uncovered functions.
+=== [6/6] Spec traceability check ===
+PASS: Traceability (with body/wrapper call verification) passed for 38/38 spec items -> docs/TRACEABILITY.md
+=== AUDIT PASSED ===

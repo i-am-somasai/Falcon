@@ -599,10 +599,72 @@ static void test_round3_kats(void)
     verify_kat_file("refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp", 10u);
 }
 
+static void test_alg17_compress_only(void)
+{
+    int16_t s2[512];
+    uint8_t out[640];
+    size_t i, nbytes;
+
+    for (i = 0u; i < 512u; i++) {
+        s2[i] = (int16_t)((int)(i % 19u) - 9);
+    }
+    nbytes = falcon_comp_encode(out, sizeof(out), s2, 9u, 0);
+    CHECK(nbytes > 0u && nbytes < 625u, "alg17: compress returns valid minimal length");
+    CHECK(falcon_comp_encode(out, 625u, s2, 9u, 1) == 625u, "alg17: compress pads to exact fixed length");
+}
+
+static void test_alg18_decompress_only(void)
+{
+    int16_t s2[512], s2_dec[512];
+    uint8_t buf[640];
+    size_t i, nbytes;
+
+    for (i = 0u; i < 512u; i++) {
+        s2[i] = (int16_t)((int)(i % 17u) - 8);
+    }
+    nbytes = falcon_comp_encode(buf, sizeof(buf), s2, 9u, 0);
+    CHECK(falcon_comp_decode(s2_dec, 9u, buf, nbytes, 1) == FALCON_OK &&
+          memcmp(s2, s2_dec, sizeof(s2)) == 0,
+          "alg18: decompress round-trip exact");
+    buf[nbytes - 1u] ^= 0x01u;
+    CHECK(falcon_comp_decode(s2_dec, 9u, buf, nbytes, 1) == FALCON_ERR_FORMAT,
+          "alg18: decompress rejects corrupted trailing byte");
+}
+
+static void test_alg16_verify_raw_only(void)
+{
+    static uint64_t sc[FALCON_KEYGEN_TMP_SIZE(9u) / 8u];
+    static uint8_t pk[897], sk[1281], sig[666], nonce[40];
+    static uint16_t h[512], c[512], ztmp[4u * 512u];
+    static int16_t s2[512];
+    static const uint8_t kseed[32] = "alg16-verify-raw-kg-seed-000001";
+    static const uint8_t sseed[32] = "alg16-verify-raw-sg-seed-000001";
+    static const uint8_t msg[] = "alg16 verify raw message";
+    size_t slen = sizeof(sig);
+
+    CHECK(falcon_keygen(9u, pk, sizeof(pk), sk, sizeof(sk), kseed, 32u, sc, sizeof(sc)) == FALCON_OK,
+          "alg16: keygen ok");
+    CHECK(falcon_sign(sig, &slen, msg, sizeof(msg) - 1u, sk, sizeof(sk), sseed, 32u,
+                      sc, falcon_ffldl_treesize(9u) * sizeof(double) + FALCON_SIGN_TMP_SIZE(9u)) == FALCON_OK,
+          "alg16: sign ok");
+    CHECK(falcon_pk_decode(h, 9u, pk, sizeof(pk)) == FALCON_OK &&
+          falcon_sig_decode(nonce, s2, 9u, sig, slen, 666u) == FALCON_OK,
+          "alg16: decode ok");
+    falcon_hash_to_point(c, nonce, sizeof(nonce), msg, sizeof(msg) - 1u, 9u);
+    CHECK(falcon_verify_raw(c, s2, h, 9u, 34034726ULL, ztmp) == FALCON_OK,
+          "alg16: verify_raw accepts valid signature");
+    s2[0] = (int16_t)(s2[0] + 1);
+    CHECK(falcon_verify_raw(c, s2, h, 9u, 34034726ULL, ztmp) == FALCON_ERR_BADSIG,
+          "alg16: verify_raw rejects tampered s2");
+}
+
 int main(void)
 {
     test_sizes_and_params();
     test_codec_roundtrip_and_malformed();
+    test_alg17_compress_only();
+    test_alg18_decompress_only();
+    test_alg16_verify_raw_only();
     test_public_api_end_to_end();
     test_round3_kats();
 
