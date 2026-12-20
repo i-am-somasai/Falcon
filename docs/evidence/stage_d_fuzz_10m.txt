@@ -1,0 +1,30 @@
+commit: 5a309f179f7621ef15493fec430bcfa16d1cf1c3 (Stage D working tree)
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+date: 2026-12-20T22:24:49+05:30
+=== Parallel ASan+UBSan fuzzing: 10,000,000 execs x 8 targets = 80,000,000 total ===
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc -O2 tools/fuzz_falcon.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/fuzz_falcon_san
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=0
+  [1/8] pk_decode:     10000000 execs, 1999489 accepted (canonical OK)
+fuzz_falcon: PASSED (target=0, execs=10000000, elapsed=20.00s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=1
+  [2/8] sk_decode:     10000000 execs, 18407 accepted (canonical OK)
+fuzz_falcon: PASSED (target=1, execs=10000000, elapsed=564.17s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=2
+  [3/8] comp_decode:   10000000 execs, 4217205 accepted (canonical OK)
+fuzz_falcon: PASSED (target=2, execs=10000000, elapsed=80.01s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=3
+  [4/8] uncomp_decode: 10000000 execs, 4530192 accepted (canonical OK)
+fuzz_falcon: PASSED (target=3, execs=10000000, elapsed=34.25s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=4
+  [5/8] sig_decode:    10000000 execs, 2992578 accepted (canonical + unique OK)
+fuzz_falcon: PASSED (target=4, execs=10000000, elapsed=36.47s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=5
+  [6/8] nist_unpack:   10000000 execs, 2970166 accepted (canonical OK)
+fuzz_falcon: PASSED (target=5, execs=10000000, elapsed=48.75s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=6
+  [7/8] verify:        10000000 execs, 9017 accepted (unforgeability prop OK)
+fuzz_falcon: PASSED (target=6, execs=10000000, elapsed=311.02s, 0 crashes, 0 property failures)
+fuzz_falcon: iters_per_target=10000000 seed=0xd1b54a32d192ed03 target=7
+  [8/8] nist_open:     10000000 execs, 2601 accepted (unforgeability prop OK)
+fuzz_falcon: PASSED (target=7, execs=10000000, elapsed=561.59s, 0 crashes, 0 property failures)

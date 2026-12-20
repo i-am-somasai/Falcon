@@ -1,0 +1,17 @@
+commit: 5a309f179f7621ef15493fec430bcfa16d1cf1c3 (Stage D working tree)
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+date: 2026-12-20T22:23:53+05:30
+=== Differential Verify (200,000 mutated sigs x 2 degrees) ===
+gcc -O2 -Irefs/falcon-impl/Falcon-impl-20211101 tools/ref_tool.c refs/falcon-impl/Falcon-impl-20211101/codec.c refs/falcon-impl/Falcon-impl-20211101/common.c refs/falcon-impl/Falcon-impl-20211101/falcon.c refs/falcon-impl/Falcon-impl-20211101/fft.c refs/falcon-impl/Falcon-impl-20211101/fpr.c refs/falcon-impl/Falcon-impl-20211101/keygen.c refs/falcon-impl/Falcon-impl-20211101/rng.c refs/falcon-impl/Falcon-impl-20211101/shake.c refs/falcon-impl/Falcon-impl-20211101/sign.c refs/falcon-impl/Falcon-impl-20211101/vrfy.c -lm -o build/ref_tool
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tools/diff_verify.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/diff_verify
+./build/diff_verify gen 9 200000 build/diff_tmp/b9.bin build/diff_tmp/o9.bin
+diff_verify gen (logn=9): generated 200000 mutations (ours accepted 11931)
+./build/ref_tool diff-verify 9 build/diff_tmp/b9.bin build/diff_tmp/r9.bin
+./build/diff_verify compare build/diff_tmp/o9.bin build/diff_tmp/r9.bin 200000
+diff_verify compare: total=200000/200000 agree=200000 disagree=0 (ours_acc=11931 ref_acc=11931 ours_only=0 ref_only=0)
+./build/diff_verify gen 10 200000 build/diff_tmp/b10.bin build/diff_tmp/o10.bin
+diff_verify gen (logn=10): generated 200000 mutations (ours accepted 9471)
+./build/ref_tool diff-verify 10 build/diff_tmp/b10.bin build/diff_tmp/r10.bin
+./build/diff_verify compare build/diff_tmp/o10.bin build/diff_tmp/r10.bin 200000
+diff_verify compare: total=200000/200000 agree=200000 disagree=0 (ours_acc=9471 ref_acc=9471 ours_only=0 ref_only=0)

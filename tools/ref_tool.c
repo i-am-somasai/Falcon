@@ -288,6 +288,62 @@ static int cmd_batch_sign_kat(unsigned logn, const char *rsp_path, const char *b
     return 0;
 }
 
+/*
+ * Differential batch verify:
+ *   Reads: pk (pk_size), msg_len (u32 LE), msg (msg_len), count (u32 LE),
+ *          then count records of: sig_len (u32 LE), sig (sig_len bytes).
+ *   Writes: count bytes (1 = accept, 0 = reject) using sig_type = FALCON_SIG_PADDED.
+ */
+static int cmd_diff_verify(unsigned logn, const char *in_path, const char *out_path)
+{
+    static uint8_t tmp[FALCON_TMPSIZE_VERIFY(10)];
+    static uint8_t pk[FALCON_PUBKEY_SIZE(10)], msg[4096], sig[4096];
+    uint8_t hdr[4];
+    size_t pk_sz = FALCON_PUBKEY_SIZE(logn);
+    uint32_t mlen, count, i;
+    FILE *in = fopen(in_path, "rb");
+    FILE *out = fopen(out_path, "wb");
+
+    if (in == NULL || out == NULL) {
+        if (in != NULL) fclose(in);
+        if (out != NULL) fclose(out);
+        return 1;
+    }
+    if (fread(pk, 1u, pk_sz, in) != pk_sz || fread(hdr, 1u, 4u, in) != 4u) {
+        fclose(in); fclose(out);
+        return 1;
+    }
+    mlen = read_u32_le(hdr);
+    if (mlen > sizeof(msg) || (mlen > 0u && fread(msg, 1u, mlen, in) != mlen) ||
+        fread(hdr, 1u, 4u, in) != 4u) {
+        fclose(in); fclose(out);
+        return 1;
+    }
+    count = read_u32_le(hdr);
+    for (i = 0u; i < count; i++) {
+        uint32_t slen;
+        uint8_t res;
+        if (fread(hdr, 1u, 4u, in) != 4u) {
+            fclose(in); fclose(out);
+            return 1;
+        }
+        slen = read_u32_le(hdr);
+        if (slen > sizeof(sig) || (slen > 0u && fread(sig, 1u, slen, in) != slen)) {
+            fclose(in); fclose(out);
+            return 1;
+        }
+        res = (falcon_verify(sig, slen, FALCON_SIG_PADDED, pk, pk_sz,
+                             msg, mlen, tmp, FALCON_TMPSIZE_VERIFY(logn)) == 0) ? 1u : 0u;
+        if (fwrite(&res, 1u, 1u, out) != 1u) {
+            fclose(in); fclose(out);
+            return 1;
+        }
+    }
+    fclose(in);
+    fclose(out);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 3) {
@@ -314,6 +370,9 @@ int main(int argc, char **argv)
         }
         if (strcmp(argv[1], "batch-sign-kat") == 0 && argc == 5) {
             return cmd_batch_sign_kat(logn, argv[3], argv[4]);
+        }
+        if (strcmp(argv[1], "diff-verify") == 0 && argc == 5) {
+            return cmd_diff_verify(logn, argv[3], argv[4]);
         }
     }
     fprintf(stderr, "invalid command or args\n");

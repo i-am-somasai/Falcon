@@ -31,6 +31,9 @@ jobs:
       - name: Run ASan and UBSan tests
         run: make san
 
+      - name: Run bidirectional reference interop and 200/200 byte-exact KATs
+        run: make interop
+
       - name: Run repository audit (fast CI variant)
         run: make audit-fast
 
@@ -48,3 +51,18 @@ jobs:
 
       - name: Run reduced-degree public API tests (FALCON_TEST_PARAMS, -O2 + ASan/UBSan)
         run: make test-params
+
+  fuzz-short:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make
+
+      - name: Run short ASan/UBSan mutational fuzzing (100,000 execs per target)
+        run: make fuzz-fast

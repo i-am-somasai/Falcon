@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long test-params interop bench dudect san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all test test-long test-params interop bench dudect fuzz fuzz-fast diff-verify san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -71,6 +71,39 @@ bench: tests/bench.c tools/ref_bench.c $(SRC) include/falcon.h src/falcon_intern
 dudect: tests/dudect.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) tests/dudect.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/dudect
 	taskset -c 0 ./$(BUILD_DIR)/dudect
+
+fuzz-fast: tools/fuzz_falcon.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(SANFLAGS) -O2 tools/fuzz_falcon.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/fuzz_falcon_san
+	./$(BUILD_DIR)/fuzz_falcon_san 100000 0xD1B54A32D192ED03
+
+fuzz: tools/fuzz_falcon.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(SANFLAGS) -O2 tools/fuzz_falcon.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/fuzz_falcon_san
+	@set -e; \
+	pids=""; \
+	for t in 0 1 2 3 4 5 6 7; do \
+		./$(BUILD_DIR)/fuzz_falcon_san 10000000 0xD1B54A32D192ED03 $$t > $(BUILD_DIR)/fuzz_t$$t.log 2>&1 & \
+		pids="$$pids $$!"; \
+	done; \
+	fail=0; \
+	for p in $$pids; do \
+		wait $$p || fail=1; \
+	done; \
+	for t in 0 1 2 3 4 5 6 7; do \
+		cat $(BUILD_DIR)/fuzz_t$$t.log; \
+	done; \
+	test $$fail -eq 0
+
+diff-verify: tools/diff_verify.c tools/ref_tool.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) -O2 -I$(REF_DIR) tools/ref_tool.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_tool
+	$(CC) $(CFLAGS) tools/diff_verify.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/diff_verify
+	@mkdir -p $(BUILD_DIR)/diff_tmp
+	./$(BUILD_DIR)/diff_verify gen 9 200000 $(BUILD_DIR)/diff_tmp/b9.bin $(BUILD_DIR)/diff_tmp/o9.bin
+	./$(BUILD_DIR)/ref_tool diff-verify 9 $(BUILD_DIR)/diff_tmp/b9.bin $(BUILD_DIR)/diff_tmp/r9.bin
+	./$(BUILD_DIR)/diff_verify compare $(BUILD_DIR)/diff_tmp/o9.bin $(BUILD_DIR)/diff_tmp/r9.bin 200000
+	./$(BUILD_DIR)/diff_verify gen 10 200000 $(BUILD_DIR)/diff_tmp/b10.bin $(BUILD_DIR)/diff_tmp/o10.bin
+	./$(BUILD_DIR)/ref_tool diff-verify 10 $(BUILD_DIR)/diff_tmp/b10.bin $(BUILD_DIR)/diff_tmp/r10.bin
+	./$(BUILD_DIR)/diff_verify compare $(BUILD_DIR)/diff_tmp/o10.bin $(BUILD_DIR)/diff_tmp/r10.bin 200000
+	@rm -rf $(BUILD_DIR)/diff_tmp
 
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \
