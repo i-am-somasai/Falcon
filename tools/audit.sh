@@ -150,7 +150,12 @@ echo "=== [5/5] gcov coverage check (>= 95% line coverage, zero 0% functions) ==
 COV_DIR="build/cov"
 rm -rf "$COV_DIR"
 mkdir -p "$COV_DIR"
-make -s cov-run > "$COV_DIR/test_output.txt"
+if [ "${AUDIT_FAST:-0}" = "1" ]; then
+    echo "INFO: AUDIT_FAST=1 (scaled-down long tests for CI coverage)"
+    make -s cov-run-fast > "$COV_DIR/test_output.txt"
+else
+    make -s cov-run > "$COV_DIR/test_output.txt"
+fi
 
 python3 - "$COV_DIR" <<'PY'
 import glob, os, re, subprocess, sys

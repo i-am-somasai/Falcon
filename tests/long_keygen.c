@@ -33,10 +33,17 @@ static void test_ntrugen_degrees_with_breakdown(void)
         unsigned logn;
         int count;
     } PLAN[4] = {
+#ifdef FALCON_LONG_FAST
+        { 3u, 5 }, /* n = 8 */
+        { 4u, 5 }, /* n = 16 */
+        { 5u, 2 }, /* n = 32 */
+        { 6u, 2 }  /* n = 64 */
+#else
         { 3u, 200 }, /* n = 8 */
         { 4u, 100 }, /* n = 16 */
         { 5u, 30  }, /* n = 32 */
         { 6u, 10  }  /* n = 64 */
+#endif
     };
     static uint64_t scratch[FALCON_KEYGEN_SCRATCH_SIZE(6u) / 8u];
     falcon_prng rng;

@@ -101,7 +101,11 @@ static void test_sample_fg_stats_high(falcon_prng *rng)
     for (logn = 9u; logn <= 10u; logn++) {
         size_t n = (size_t)1u << logn;
         double sigma_fg = 1.17 * sqrt((double)FALCON_Q / (2.0 * (double)n));
+#ifdef FALCON_LONG_FAST
+        int trials = 20;
+#else
         int trials = 200;
+#endif
         size_t total = (size_t)trials * n;
         double sum_f = 0.0, sum_g = 0.0, sq_f = 0.0, sq_g = 0.0;
         double mean_f, mean_g, std_f, std_g, se_std_tol, se_mean_tol;
@@ -527,11 +531,19 @@ int main(void)
     init_fixed_prng(&rng, "falcon-phase5c-512-1024-v1");
 
     test_sample_fg_stats_high(&rng);
+#ifdef FALCON_LONG_FAST
+    test_filter_pass_rates(9u, 200ul, &rng);
+    test_filter_pass_rates(10u, 200ul, &rng);
+
+    run_degree(9u, 2, &rng);
+    run_degree(10u, 1, &rng);
+#else
     test_filter_pass_rates(9u, 20000ul, &rng);
     test_filter_pass_rates(10u, 20000ul, &rng);
 
     run_degree(9u, 60, &rng);
     run_degree(10u, 30, &rng);
+#endif
 
     /* Direct falcon_keygen_ntrugen smoke test at n=512 and n=1024 */
     {

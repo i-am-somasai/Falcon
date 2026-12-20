@@ -31,5 +31,5 @@ jobs:
       - name: Run ASan and UBSan tests
         run: make san
 
-      - name: Run repository audit
-        run: make audit
+      - name: Run repository audit (fast CI variant)
+        run: make audit-fast

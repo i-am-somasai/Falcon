@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long san san-long cov-run audit clean
+.PHONY: all test test-long san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -69,9 +69,32 @@ cov-run: | $(BUILD_DIR)/cov
 		./$(BUILD_DIR)/cov/$$tbase; \
 	done
 
+cov-run-fast: | $(BUILD_DIR)/cov
+	@set -e; \
+	objs=""; \
+	for s in $(SRC); do \
+		base=$$(basename $$s); \
+		$(CC) $(COVFLAGS) -c $$s -o $(BUILD_DIR)/cov/$$base.o; \
+		objs="$$objs $(BUILD_DIR)/cov/$$base.o"; \
+	done; \
+	for t in $(TESTS); do \
+		tbase=$$(basename $$t .c); \
+		$(CC) $(COVFLAGS) $$t $$objs $(LDFLAGS) -o $(BUILD_DIR)/cov/$$tbase; \
+		./$(BUILD_DIR)/cov/$$tbase; \
+	done; \
+	for t in $(LONG_TESTS); do \
+		tbase=$$(basename $$t .c); \
+		$(CC) $(COVFLAGS) -DFALCON_LONG_FAST $$t $$objs $(LDFLAGS) -o $(BUILD_DIR)/cov/$$tbase; \
+		./$(BUILD_DIR)/cov/$$tbase; \
+	done
+
 audit:
 	@chmod +x tools/audit.sh
 	@./tools/audit.sh
+
+audit-fast:
+	@chmod +x tools/audit.sh
+	@AUDIT_FAST=1 ./tools/audit.sh
 
 clean:
 	rm -rf $(BUILD_DIR) *.gcov

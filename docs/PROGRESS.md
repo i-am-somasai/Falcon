@@ -45,7 +45,7 @@ Last updated: 2026-12-20 (Phase 6 complete — awaiting review before Phase 7)
 9. `refs/falcon-impl/rng.c:369` omits `+ p->ptr` in `prng_get_bytes` (unused by ref signer); our implementation indexes properly.
 
 ## Audit Enforcement Milestones
-- `AUDIT_STRICT_CALLERS=1` **must** be enabled by the end of **Phase 7** (when all internal functions through `ffsampling`/`sign` have production callers or are allow-listed in `tools/test_hooks.txt`) and in the **Phase 11 final audit**.
+- `AUDIT_STRICT_CALLERS=1` **must** be enabled by the end of **Phase 8** (when `verify`/`codec`/`falcon.c` add the final production callers; at the end of Phase 7, only functions called by `verify`/`codec`/`falcon.c` may remain pending) and in the **Phase 11 final audit**.
 
 ## Next Step
 

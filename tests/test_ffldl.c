@@ -45,8 +45,56 @@ static double max_abs_diff(const double *a, const double *b, size_t len)
 }
 
 /*
+ * Independent integer-domain schoolbook Gram matrix computation directly from
+ * B = [[g, -f], [G, -F]] mod (x^n + 1). Shares zero code with falcon_ffldl_gram
+ * or falcon_ffldl_build.
+ */
+static void schoolbook_mul_adj_i8(double *out_coeffs, const int8_t *a,
+                                  const int8_t *b, size_t n)
+{
+    size_t i, j;
+    for (i = 0u; i < n; i++) {
+        out_coeffs[i] = 0.0;
+    }
+    /* adj(b)(x) = b[0] - sum_{j=1}^{n-1} b[n-j] * x^j mod (x^n + 1) */
+    for (i = 0u; i < n; i++) {
+        int64_t ai = (int64_t)a[i];
+        for (j = 0u; j < n; j++) {
+            int64_t bj_adj = (j == 0u) ? (int64_t)b[0] : -(int64_t)b[n - j];
+            size_t k = i + j;
+            if (k < n) {
+                out_coeffs[k] += (double)(ai * bj_adj);
+            } else {
+                out_coeffs[k - n] -= (double)(ai * bj_adj);
+            }
+        }
+    }
+}
+
+static void schoolbook_gram_i8(double *g00_c, double *g01_c, double *g11_c,
+                               const int8_t *f, const int8_t *g,
+                               const int8_t *F, const int8_t *G, size_t n)
+{
+    static double t[1024];
+    size_t i;
+
+    schoolbook_mul_adj_i8(g00_c, g, g, n);
+    schoolbook_mul_adj_i8(t, f, f, n);
+    for (i = 0u; i < n; i++) g00_c[i] += t[i];
+
+    schoolbook_mul_adj_i8(g01_c, g, G, n);
+    schoolbook_mul_adj_i8(t, f, F, n);
+    for (i = 0u; i < n; i++) g01_c[i] += t[i];
+
+    schoolbook_mul_adj_i8(g11_c, G, G, n);
+    schoolbook_mul_adj_i8(t, F, F, n);
+    for (i = 0u; i < n; i++) g11_c[i] += t[i];
+}
+
+/*
  * Recursively reconstruct the Gram matrix G = [[g00, g01], [g01*, g11]]
- * from a raw (unnormalized) ffLDL tree to verify G = L * D * L^*.
+ * from a raw (unnormalized) ffLDL tree via bottom-up merge + scalar LDL*.
+ * Does not call ffldl_build, falcon_fft_ldl_mv, or falcon_ffldl_gram.
  */
 static void reconstruct_gram_from_tree(double *g00, double *g01, double *g11,
                                        const double *tree, unsigned logn,
@@ -261,8 +309,13 @@ static void test_real_keys_512_1024(void)
         falcon_ffldl_gram(g00, g01, g11, f, g, F, G, logn, tmp);
         falcon_ffldl_build(tree_raw, g00, g01, g11, logn, tmp);
 
-        /* Reconstruct G = B*B^* from raw ffLDL tree and compare to Gram matrix */
+        /* Reconstruct G = B*B^* from raw ffLDL tree, convert to integer coeff domain,
+         * and compare against independent schoolbook Gram matrix of (f,g,F,G). */
         reconstruct_gram_from_tree(r00, r01, r11, tree_raw, logn, tmp);
+        falcon_ifft(r00, logn);
+        falcon_ifft(r01, logn);
+        falcon_ifft(r11, logn);
+        schoolbook_gram_i8(g00, g01, g11, f, g, F, G, n);
         for (i = 0u; i < n; i++) {
             if (fabs(g00[i]) > max_g) max_g = fabs(g00[i]);
             if (fabs(g01[i]) > max_g) max_g = fabs(g01[i]);
