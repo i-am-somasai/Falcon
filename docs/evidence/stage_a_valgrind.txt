@@ -1,0 +1,149 @@
+commit: 74d06e41a9cbfd51cda8d05b9a5db11b38d3dbf1 (pre-commit Stage A working tree)
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+date: 2026-12-20T21:40:27+05:30
+=== valgrind memcheck on fast test suite ===
+--- valgrind build/test_bigint_keygen ---
+==10615== 
+  sample_fg n= 8 (N= 1600): sigma_fg=32.425 std_f=32.477 std_g=33.822 mean=(0.21,-0.36)
+  sample_fg n=16 (N= 3200): sigma_fg=22.928 std_f=22.574 std_g=22.973 mean=(0.47,-0.68)
+  sample_fg n=32 (N= 6400): sigma_fg=16.213 std_f=16.090 std_g=16.154 mean=(-0.11,0.33)
+  sample_fg n=64 (N=12800): sigma_fg=11.464 std_f=11.456 std_g=11.480 mean=(0.17,0.16)
+test_bigint_keygen: 150 passed, 0 failed
+==10615== 
+==10615== HEAP SUMMARY:
+==10615==     in use at exit: 0 bytes in 0 blocks
+==10615==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10615== 
+==10615== All heap blocks were freed -- no leaks are possible
+==10615== 
+==10615== For lists of detected and suppressed errors, rerun with: -s
+==10615== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_codec_api ---
+==10620== Using Valgrind-3.28.0 and LibVEX; rerun with -h for copyright info
+==10620== Command: ./build/test_codec_api
+==10620== 
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+  KAT refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified (pk recomputed from sk, G recomputed, sm opened, tamper rejected)
+test_codec_api: 139 passed, 0 failed
+==10620== 
+==10620== HEAP SUMMARY:
+==10620==     in use at exit: 0 bytes in 0 blocks
+==10620==   total heap usage: 5 allocs, 5 frees, 13,232 bytes allocated
+==10620== 
+==10620== All heap blocks were freed -- no leaks are possible
+==10620== 
+==10620== For lists of detected and suppressed errors, rerun with: -s
+==10620== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_ffldl ---
+  oracle n= 8: gram=(1.455e-11,1.819e-11,1.637e-11) det_rel=7.894e-16 raw=9.095e-12 norm=1.249e-15
+  oracle n=16: gram=(1.273e-11,3.274e-11,7.276e-11) det_rel=1.579e-15 raw=2.547e-11 norm=2.331e-15
+  oracle n=64: gram=(6.548e-11,1.310e-10,2.910e-10) det_rel=2.526e-14 raw=5.821e-11 norm=1.954e-14
+  real n= 512: treesize=5120 recon_rel=(2.336e-18,9.345e-18,1.495e-16) leaf_sigma=[1.302311, 1.716350] vs [1.277834, 1.8205]
+  real n=1024: treesize=11264 recon_rel=(9.401e-19,6.267e-18,1.178e-16) leaf_sigma=[1.304844, 1.768276] vs [1.298280, 1.8205]
+test_ffldl: 91 passed, 0 failed
+==10625== 
+==10625== HEAP SUMMARY:
+==10625==     in use at exit: 0 bytes in 0 blocks
+==10625==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10625== 
+==10625== All heap blocks were freed -- no leaks are possible
+==10625== 
+==10625== For lists of detected and suppressed errors, rerun with: -s
+==10625== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_fft ---
+  oracle n=512: fft=1.364e-12 split=9.095e-13 merge=1.819e-12 ldl_L10=2.776e-17 ldl_D11=4.547e-13 (tol=5.0e-11)
+  split/merge logn=1..10: split_err=2.274e-13 (tol=5.0e-12) merge_err=2.274e-13 (tol=5.0e-12)
+  alg ops n=64: addsub=1.421e-14 neg=0.000e+00 adj=7.105e-15 const=2.842e-14 (tol=1.0e-12) | mul=1.023e-12 mul_adj=9.095e-13 (tol=2.0e-11) | mul_sa=1.164e-10 (tol=2.0e-09)
+  div/invnorm2 n=16: div_err=1.776e-15 invnorm2_err=1.925e-17 (tol=5.0e-14)
+  LDL* identity n=16: G10_err=1.110e-16 G11_err=1.214e-16 (tol=5.0e-15)
+test_fft: 50 passed, 0 failed
+==10633== 
+==10633== HEAP SUMMARY:
+==10633==     in use at exit: 0 bytes in 0 blocks
+==10633==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10633== 
+==10633== All heap blocks were freed -- no leaks are possible
+==10633== 
+==10633== For lists of detected and suppressed errors, rerun with: -s
+==10633== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_gauss ---
+  SamplerZ(sigma=sigma_max  mu=   -0.40 sig=1.8205): mean= -0.3972 var=3.3448 (exp 3.3142) chi2=9.262 (df=10, <29.59)
+  SamplerZ(mu=0 exact int   mu=    0.00 sig=1.5000): mean= -0.0010 var=2.2406 (exp 2.2500) chi2=12.202 (df=10, <29.59)
+  SamplerZ(mu=-12 exact int mu=  -12.00 sig=1.6000): mean=-12.0001 var=2.5471 (exp 2.5600) chi2=16.951 (df=10, <29.59)
+  SamplerZ(mu=+4999.25      mu= 4999.25 sig=1.5000): mean=4999.2483 var=2.2560 (exp 2.2500) chi2=2.111 (df=10, <29.59)
+  SamplerZ(mu=-4999.75      mu=-4999.75 sig=1.7000): mean=-4999.7428 var=2.9127 (exp 2.8900) chi2=10.986 (df=10, <29.59)
+test_gauss: 47 passed, 0 failed
+==10638== 
+==10638== HEAP SUMMARY:
+==10638==     in use at exit: 0 bytes in 0 blocks
+==10638==   total heap usage: 5 allocs, 5 frees, 13,232 bytes allocated
+==10638== 
+==10638== All heap blocks were freed -- no leaks are possible
+==10638== 
+==10638== For lists of detected and suppressed errors, rerun with: -s
+==10638== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_rns ---
+==10643== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==10643== Using Valgrind-3.28.0 and LibVEX; rerun with -h for copyright info
+==10643== Command: ./build/test_rns
+==10643== 
+  RNS primes verified: 384 primes, min=2139033601, max=2147473409 (all Miller-Rabin + root checked)
+test_rns: 56 passed, 0 failed
+==10643== 
+==10643== HEAP SUMMARY:
+==10643==     in use at exit: 0 bytes in 0 blocks
+==10643==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10643== 
+==10643== All heap blocks were freed -- no leaks are possible
+==10643== 
+==10643== For lists of detected and suppressed errors, rerun with: -s
+==10643== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_shake_prng_drbg ---
+==10648== Memcheck, a memory error detector
+==10648== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==10648== Using Valgrind-3.28.0 and LibVEX; rerun with -h for copyright info
+==10648== Command: ./build/test_shake_prng_drbg
+==10648== 
+test_shake_prng_drbg: 52 passed, 0 failed
+==10648== 
+==10648== HEAP SUMMARY:
+==10648==     in use at exit: 0 bytes in 0 blocks
+==10648==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10648== 
+==10648== All heap blocks were freed -- no leaks are possible
+==10648== 
+==10648== For lists of detected and suppressed errors, rerun with: -s
+==10648== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_sign ---
+  resample trigger test (n=8, sbytelen=50): comp_resamples=23
+  Falcon-512 1000-sig stats:
+    mean ||s||^2 = 28131765 (expected 28127873, bound 34034726)
+    s2 per-coeff std = 165.7599 (sigma = 165.7366), mean = -0.0962
+    norm_resamples = 0 (0.0000/sig), comp_resamples = 0 (0.0000/sig)
+test_sign: 2082 passed, 0 failed
+==10653== 
+==10653== HEAP SUMMARY:
+==10653==     in use at exit: 0 bytes in 0 blocks
+==10653==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10653== 
+==10653== All heap blocks were freed -- no leaks are possible
+==10653== 
+==10653== For lists of detected and suppressed errors, rerun with: -s
+==10653== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind build/test_zq ---
+==10658== Memcheck, a memory error detector
+==10658== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==10658== Using Valgrind-3.28.0 and LibVEX; rerun with -h for copyright info
+==10658== Command: ./build/test_zq
+==10658== 
+test_zq: 40 passed, 0 failed
+==10658== 
+==10658== HEAP SUMMARY:
+==10658==     in use at exit: 0 bytes in 0 blocks
+==10658==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==10658== 
+==10658== All heap blocks were freed -- no leaks are possible
+==10658== 
+==10658== For lists of detected and suppressed errors, rerun with: -s
+==10658== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

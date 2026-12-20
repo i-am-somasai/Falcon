@@ -1,16 +1,17 @@
 #include "falcon_internal.h"
 
-static int pack_bits_u16(uint8_t *dst, size_t dst_len,
-                         const uint16_t *src, size_t n, unsigned bits_per)
+/*
+ * Static bit-packing helpers. Callers validate exact buffer sizes, and for all
+ * valid Falcon degrees (n >= 8, including FALCON_TEST_PARAMS) every bit width
+ * times n (14n, 6n, 5n, 7n, 8n, 12n) is an exact multiple of 8, so no trailing
+ * partial byte occurs.
+ */
+static int pack_bits_u16(uint8_t *dst, const uint16_t *src, size_t n, unsigned bits_per)
 {
     uint32_t acc = 0u;
     unsigned acc_len = 0u;
     size_t i, u = 0u;
-    size_t need = (n * (size_t)bits_per + 7u) / 8u;
 
-    if (dst_len < need) {
-        return FALCON_ERR_SIZE;
-    }
     for (i = 0u; i < n; i++) {
         uint32_t v = (uint32_t)src[i];
         if (v >= (uint32_t)FALCON_Q) {
@@ -23,24 +24,17 @@ static int pack_bits_u16(uint8_t *dst, size_t dst_len,
             dst[u++] = (uint8_t)(acc >> acc_len);
         }
     }
-    if (acc_len > 0u) {
-        dst[u++] = (uint8_t)(acc << (8u - acc_len));
-    }
     return FALCON_OK;
 }
 
 static int unpack_bits_u16(uint16_t *dst, size_t n, unsigned bits_per,
-                           const uint8_t *src, size_t src_len)
+                           const uint8_t *src)
 {
     uint32_t acc = 0u;
     unsigned acc_len = 0u;
     uint32_t mask = (1u << bits_per) - 1u;
     size_t i, u = 0u;
-    size_t need = (n * (size_t)bits_per + 7u) / 8u;
 
-    if (src_len != need) {
-        return FALCON_ERR_FORMAT;
-    }
     for (i = 0u; i < n; i++) {
         uint32_t v;
         while (acc_len < bits_per) {
@@ -53,9 +47,6 @@ static int unpack_bits_u16(uint16_t *dst, size_t n, unsigned bits_per,
             return FALCON_ERR_FORMAT;
         }
         dst[i] = (uint16_t)v;
-    }
-    if (acc_len > 0u && ((acc & ((1u << acc_len) - 1u)) != 0u)) {
-        return FALCON_ERR_FORMAT;
     }
     return FALCON_OK;
 }
@@ -85,14 +76,10 @@ static int trim_i8_encode(uint8_t *dst, const int8_t *src, size_t n, unsigned b)
             dst[u++] = (uint8_t)(acc >> acc_len);
         }
     }
-    if (acc_len > 0u) {
-        dst[u++] = (uint8_t)(acc << (8u - acc_len));
-    }
     return FALCON_OK;
 }
 
-static int trim_i8_decode(int8_t *dst, size_t n, unsigned b,
-                          const uint8_t *src, size_t src_len)
+static int trim_i8_decode(int8_t *dst, size_t n, unsigned b, const uint8_t *src)
 {
     uint32_t acc = 0u;
     unsigned acc_len = 0u;
@@ -100,11 +87,7 @@ static int trim_i8_decode(int8_t *dst, size_t n, unsigned b,
     uint32_t sign_bit = 1u << (b - 1u);
     int32_t min_val = -(int32_t)sign_bit;
     size_t i, u = 0u;
-    size_t need = trim_i8_bytes(n, b);
 
-    if (src_len < need) {
-        return FALCON_ERR_FORMAT;
-    }
     for (i = 0u; i < n; i++) {
         uint32_t raw;
         int32_t v;
@@ -120,9 +103,6 @@ static int trim_i8_decode(int8_t *dst, size_t n, unsigned b,
         }
         dst[i] = (int8_t)v;
     }
-    if (acc_len > 0u && ((acc & ((1u << acc_len) - 1u)) != 0u)) {
-        return FALCON_ERR_FORMAT;
-    }
     return FALCON_OK;
 }
 
@@ -135,7 +115,7 @@ int falcon_pk_encode(uint8_t *dst, size_t dst_len, const uint16_t *h, unsigned l
         return FALCON_ERR_SIZE;
     }
     dst[0] = (uint8_t)logn; /* header 0000nnnn */
-    return pack_bits_u16(dst + 1, dst_len - 1u, h, n, 14u);
+    return pack_bits_u16(dst + 1, h, n, 14u);
 }
 
 int falcon_pk_decode(uint16_t *h, unsigned logn, const uint8_t *src, size_t src_len)
@@ -146,7 +126,7 @@ int falcon_pk_decode(uint16_t *h, unsigned logn, const uint8_t *src, size_t src_
     if (src_len != need || src[0] != (uint8_t)logn) {
         return FALCON_ERR_FORMAT;
     }
-    return unpack_bits_u16(h, n, 14u, src + 1, src_len - 1u);
+    return unpack_bits_u16(h, n, 14u, src + 1);
 }
 
 int falcon_sk_encode(uint8_t *dst, size_t dst_len,
@@ -183,11 +163,11 @@ int falcon_sk_decode(int8_t *f, int8_t *g, int8_t *F, int8_t *G,
     if (src_len != need || src[0] != (uint8_t)(0x50u + logn)) {
         return FALCON_ERR_FORMAT;
     }
-    rc = trim_i8_decode(f, n, b, src + 1, fg_len);
+    rc = trim_i8_decode(f, n, b, src + 1);
     if (rc != FALCON_OK) return rc;
-    rc = trim_i8_decode(g, n, b, src + 1u + fg_len, fg_len);
+    rc = trim_i8_decode(g, n, b, src + 1u + fg_len);
     if (rc != FALCON_OK) return rc;
-    rc = trim_i8_decode(F, n, 8u, src + 1u + 2u * fg_len, n);
+    rc = trim_i8_decode(F, n, 8u, src + 1u + 2u * fg_len);
     if (rc != FALCON_OK) return rc;
     return falcon_keygen_complete_G(G, f, g, F, logn, ztmp);
 }
@@ -354,9 +334,7 @@ int falcon_uncomp_encode(uint8_t *dst, size_t dst_len,
             dst[u++] = (uint8_t)(acc >> acc_len);
         }
     }
-    if (acc_len > 0u) {
-        dst[u++] = (uint8_t)(acc << (8u - acc_len));
-    }
+    /* 12 * n is always a multiple of 8 for valid Falcon degrees (n >= 8). */
     return FALCON_OK;
 }
 
@@ -387,9 +365,7 @@ int falcon_uncomp_decode(int16_t *s, unsigned logn,
         }
         s[i] = (int16_t)v;
     }
-    if (acc_len > 0u && ((acc & ((1u << acc_len) - 1u)) != 0u)) {
-        return FALCON_ERR_FORMAT;
-    }
+    /* 12 * n is always a multiple of 8 for valid Falcon degrees (n >= 8). */
     return FALCON_OK;
 }
 

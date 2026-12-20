@@ -1,0 +1,12 @@
+commit: 74d06e41a9cbfd51cda8d05b9a5db11b38d3dbf1
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+date: 2026-12-20T21:40:03+05:30
+=== tools/check_ct_asm.sh ===
+PASS (fixed-count loop exit only): falcon_base_sampler_core (gcc -O0)
+PASS (fixed-count loop exit only): falcon_approx_exp (gcc -O0)
+PASS: falcon_base_sampler_core (gcc -O2) — zero conditional jumps
+PASS (fixed-count loop exit only): falcon_approx_exp (gcc -O2)
+PASS: falcon_base_sampler_core (gcc -O3) — zero conditional jumps
+PASS: falcon_approx_exp (gcc -O3) — zero conditional jumps
+=== CT ASM CHECK PASSED ===
