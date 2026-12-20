@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 6 complete — awaiting review before Phase 7)
+Last updated: 2026-12-20 (Phase 7 complete — awaiting review before Phase 8)
 
 ## Phase Status
 
@@ -14,9 +14,9 @@ Last updated: 2026-12-20 (Phase 6 complete — awaiting review before Phase 7)
 | 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (approved + cleanup `1a1acdc`)** | **PASS (99.65% cov)** | 136/136 tests; bit-exact `to_double`; 340 exact keys (`n=8..64`) |
 | 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (approved + addendum `3d777d7`)** | **PASS (99.27% cov)** | `logn=7..10` oracle, `sample_fg` stats, `test-long` split |
 | 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
-| 6 | `ffldl` tree | **DONE (awaiting review)** | **PASS (99.60% cov)** | 91/91 tests; `ffldl.c` 100.00%; `n=8,16,64` oracle & `n=512,1024` keys |
-| 7 | `ffsampling` + `sign` | Pending | — | Waiting on Phase 6 approval (`AUDIT_STRICT_CALLERS=1` due) |
-| 8 | `verify` + `codec` | Pending | — | — |
+| 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
+| 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (awaiting review)** | **PASS (99.52% cov)** | 2,082/2,082 tests; `falcon.py` exact `z0,z1` & 5/5 sig interop |
+| 8 | `verify` + `codec` + public API | Pending | — | Waiting on Phase 7 approval (`AUDIT_STRICT_CALLERS=1` due here) |
 | 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
 | 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
 | 11 | Final spec-by-spec audit + `README.md` + `DESIGN.md` | Pending | — | — |
@@ -49,7 +49,21 @@ Last updated: 2026-12-20 (Phase 6 complete — awaiting review before Phase 7)
 
 ## Next Step
 
-Waiting for user review of **Phase 6 (`ffldl` tree)** and go-ahead for **Phase 7 (`ffsampling` + `sign`, enabling `AUDIT_STRICT_CALLERS=1`)**.
+Waiting for user review of **Phase 7 (`ffsampling` + `sign`)** and go-ahead for **Phase 8 (`verify` + `codec` + `falcon.c`, enabling `AUDIT_STRICT_CALLERS=1`)**.
+
+## Phase 7 Log
+- Added `tools/gen_sign_oracle.py` generating `tests/sign_oracle_vectors.h` (`HashToPoint` for `n=8,16,64,512,1024`; `ffSampling` exact `z0,z1` at `n=8,16,64` driven by identical SHAKE256→ChaCha20 byte stream) and `tools/verify_with_falcon_py.py`.
+- Added `falcon_secure_wipe` (`volatile uint8_t *`) in `src/falcon_internal.h`.
+- Implemented `src/sign.c`: `falcon_hash_to_point`, `falcon_ffsampling`, `falcon_sig_compress_bytes`, `falcon_sign_expanded`, `falcon_sign_dyn`, `falcon_verify_raw` (zero heap, `|s_i| > 2047` narrowing guard, overflow-safe `uint64_t` norm check, Alg. 17 Golomb-Rice length resample).
+- `tests/test_sign.c`: **2,082/2,082 passed** — exact `HashToPoint` & `ffSampling` vs `falcon.py`, valid/tampered sign/verify across `n=8..1024`, distinct nonces on repeat sign, resample triggers (`norm_resamples=2`, `comp_resamples=23`), 1,000-sig Falcon-512 stats (`mean ||s||^2 = 28,131,765` vs `28,127,873`; `std(s2) = 165.7599` vs `165.7366`).
+- Independent `falcon.py` verification: **5/5** C signatures (`n=8, 16, 64, 512, 1024`) verified including `encoding.compress` fit.
+- `make test` & `make san`: **2,558/2,558 passed**.
+- `make audit-fast`: **PASS** — **1872/1881 (99.52%)** (`sign.c` 98.67%, 9/11 files at 100.00%), 112/112 defined, 11 pending callers (6 Phase 8 + 5 helpers to clean up before `AUDIT_STRICT_CALLERS=1`).
+
+## Phase 6 Addendum Log (`5717752`)
+- Added independent schoolbook integer Gram matrix oracle `schoolbook_gram_i8` in `tests/test_ffldl.c` (zero shared code with `ffldl_gram` / `ffldl_build` / `fft_ldl_mv`).
+- Added `make audit-fast` (`AUDIT_FAST=1`, `-DFALCON_LONG_FAST` scaled long tests) for CI: **22.1 s** vs **427 s** full `make audit` (~19× faster, identical **99.60%** coverage).
+- Updated `AUDIT_STRICT_CALLERS=1` milestone to end of **Phase 8**.
 
 ## Phase 6 Log
 - Added `tools/gen_ffldl_oracle.py` generating `tests/ffldl_oracle_vectors.h` from `refs/falcon.py` (`fft`, `ffsampling`, `ntrugen`) at `n = 8, 16, 64` using the Gray-code layout map.

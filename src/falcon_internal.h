@@ -5,6 +5,18 @@
 #include <string.h>
 
 /*
+ * Non-optimizable secret buffer wipe.
+ */
+static inline void falcon_secure_wipe(void *ptr, size_t len)
+{
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    while (len > 0u) {
+        *p++ = 0u;
+        len--;
+    }
+}
+
+/*
  * Portable little-endian / big-endian integer helpers.
  */
 static inline uint32_t falcon_load32_le(const uint8_t *src)
@@ -275,5 +287,40 @@ int falcon_ffldl_expand_sk(double *tree, int8_t *G_out,
                            const int8_t *f, const int8_t *g, const int8_t *F,
                            double sigma, unsigned logn,
                            double *ftmp, uint16_t *ztmp);
+
+/*
+ * Fast Fourier sampling & signing (Algorithms 3, 10, 11, pp. 30, 39-40).
+ * Zero heap allocation; caller provides documented scratch buffers.
+ */
+#define FALCON_NONCE_LEN 40u
+
+void falcon_hash_to_point(uint16_t *c,
+                          const uint8_t *nonce, size_t nonce_len,
+                          const uint8_t *msg, size_t msg_len,
+                          unsigned logn);
+void falcon_ffsampling(double *z0, double *z1,
+                       const double *t0, const double *t1,
+                       const double *tree, double sigma_min,
+                       falcon_prng *rng, unsigned logn, double *tmp);
+size_t falcon_sig_compress_bytes(const int16_t *s2, unsigned logn);
+int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
+                         const uint8_t *msg, size_t msg_len,
+                         const int8_t *f, const int8_t *g,
+                         const int8_t *F, const int8_t *G,
+                         const double *tree, double sigma_min,
+                         uint64_t sqnorm_bound, size_t sbytelen,
+                         unsigned logn, falcon_prng *rng,
+                         double *ftmp, int64_t *itmp, uint16_t *ztmp,
+                         int *norm_resamples, int *comp_resamples);
+int falcon_sign_dyn(int16_t *s2_out, uint8_t *nonce_out,
+                    const uint8_t *msg, size_t msg_len,
+                    const int8_t *f, const int8_t *g, const int8_t *F,
+                    double sigma, double sigma_min,
+                    uint64_t sqnorm_bound, size_t sbytelen,
+                    unsigned logn, falcon_prng *rng,
+                    double *tree_buf, double *ftmp, int64_t *itmp, uint16_t *ztmp,
+                    int *norm_resamples, int *comp_resamples);
+int falcon_verify_raw(const uint16_t *c, const int16_t *s2, const uint16_t *h,
+                      unsigned logn, uint64_t sqnorm_bound, uint16_t *tmp);
 
 #endif /* FALCON_INTERNAL_H */
