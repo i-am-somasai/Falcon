@@ -106,7 +106,6 @@ uint32_t falcon_mq_add(uint32_t a, uint32_t b);
 uint32_t falcon_mq_sub(uint32_t a, uint32_t b);
 uint32_t falcon_mq_montymul(uint32_t a, uint32_t b);
 uint32_t falcon_mq_mul(uint32_t a, uint32_t b);
-uint32_t falcon_mq_pow(uint32_t a, uint32_t e);
 uint32_t falcon_mq_inv(uint32_t a);
 int16_t falcon_mq_center(uint32_t a);
 

@@ -4,9 +4,12 @@ Generate verified constant tables for Falcon in portable C99.
 Phase 2: Z_q (q = 12289) Montgomery constants and negacyclic NTT/iNTT twiddles.
 """
 
-import cmath
+import decimal
+from decimal import Decimal, localcontext
+from fractions import Fraction
 import math
 import os
+import struct
 
 Q = 12289
 R = 1 << 16
@@ -164,21 +167,136 @@ def gen_zq_tables():
     print(f"Generated {out_path}: Q0I={Q0I}, R={R_MOD_Q}, R2={R2_MOD_Q}")
 
 
+def _decimal_pi(prec):
+    """Compute pi to prec decimal digits using Machin's formula (no libm)."""
+    def arctan_inv(q):
+        q2 = q * q
+        term = Decimal(1) / Decimal(q)
+        total = term
+        k = 1
+        while True:
+            term /= -q2
+            add = term / (2 * k + 1)
+            new_total = total + add
+            if new_total == total:
+                break
+            total = new_total
+            k += 1
+        return total
+
+    with localcontext() as ctx:
+        ctx.prec = prec + 20
+        pi = 4 * (4 * arctan_inv(5) - arctan_inv(239))
+    return +pi
+
+
+def _decimal_cos_sin(x, prec):
+    """Compute (cos(x), sin(x)) via Taylor series in Decimal (no libm)."""
+    with localcontext() as ctx:
+        ctx.prec = prec + 20
+        x2 = x * x
+        # cos(x)
+        term_c = Decimal(1)
+        cos_v = term_c
+        n = 1
+        while True:
+            term_c *= -x2 / ((2 * n - 1) * (2 * n))
+            new_cos = cos_v + term_c
+            if new_cos == cos_v:
+                break
+            cos_v = new_cos
+            n += 1
+        # sin(x)
+        term_s = x
+        sin_v = term_s
+        n = 1
+        while True:
+            term_s *= -x2 / ((2 * n) * (2 * n + 1))
+            new_sin = sin_v + term_s
+            if new_sin == sin_v:
+                break
+            sin_v = new_sin
+            n += 1
+    return +cos_v, +sin_v
+
+
+def _round_decimal_to_binary64(val):
+    """
+    Correctly round a high-precision Decimal to IEEE 754 binary64
+    using exact round-to-nearest-ties-to-even via Fraction comparison.
+    """
+    f = float(val)
+    if f == 0.0:
+        return 0.0
+    # Independent check: compare val against exact midpoint with adjacent binary64 floats
+    target = Fraction(val)
+    f_exact = Fraction.from_float(f)
+    # Check nearest neighbors (+/- 1 ulp)
+    best = f
+    best_dist = abs(target - f_exact)
+    for direction in (math.inf, -math.inf):
+        nb = math.nextafter(f, direction)
+        nb_dist = abs(target - Fraction.from_float(nb))
+        if nb_dist < best_dist:
+            best = nb
+            best_dist = nb_dist
+        elif nb_dist == best_dist:
+            # Ties to even LSB
+            bits_best = struct.unpack("<Q", struct.pack("<d", best))[0]
+            bits_nb = struct.unpack("<Q", struct.pack("<d", nb))[0]
+            if (bits_nb & 1) == 0 and (bits_best & 1) == 1:
+                best = nb
+    return best
+
+
 def gen_fft_tables():
     """
-    Generate double-precision twiddle factors for split-complex half-spectrum FFT.
-    GM[m + i] = exp(i * pi * bitrev10(m + i) / 1024) for 1 <= m + i < 1024.
-    Emitted in C99 hexadecimal floating-point literals for bit-exact loading.
+    Generate correctly rounded IEEE 754 binary64 twiddle factors for the
+    split-complex half-spectrum FFT using 80-digit Decimal arithmetic (not libm),
+    and independently verify every entry at 120 decimal digits.
+
+    Why 1024 entries?
+    For degree n = 2^logn (1 <= logn <= 10), stage m (m = 2, 4, ..., n/2)
+    accesses indices GM[m .. 2m - 1] (at most m = 512, indices 512..1023 for n = 1024).
+    All smaller degrees reuse prefixes of the same binary tree table, and GM[0] = 1 + 0i.
+    Total size is therefore 1024 complex entries (GM_RE[1024], GM_IM[1024]).
     """
+    prec_gen = 80
+    prec_ver = 120
+    pi_80 = _decimal_pi(prec_gen)
+    pi_120 = _decimal_pi(prec_ver)
+
     gm_re = [0.0] * 1024
     gm_im = [0.0] * 1024
-    for idx in range(1, 1024):
-        angle = math.pi * bitrev10(idx) / 1024.0
-        gm_re[idx] = math.cos(angle)
-        gm_im[idx] = math.sin(angle)
-    # idx = 0 corresponds to angle = 0 -> 1 + 0i
     gm_re[0] = 1.0
     gm_im[0] = 0.0
+
+    max_libm_abs_diff = 0.0
+    for idx in range(1, 1024):
+        br = bitrev10(idx)
+        with localcontext() as ctx:
+            ctx.prec = prec_gen + 20
+            angle_80 = pi_80 * Decimal(br) / Decimal(1024)
+        c80, s80 = _decimal_cos_sin(angle_80, prec_gen)
+        re_val = _round_decimal_to_binary64(c80)
+        im_val = _round_decimal_to_binary64(s80)
+        gm_re[idx] = re_val
+        gm_im[idx] = im_val
+
+        # Independent verification at 120 digits
+        with localcontext() as ctx:
+            ctx.prec = prec_ver + 20
+            angle_120 = pi_120 * Decimal(br) / Decimal(1024)
+        c120, s120 = _decimal_cos_sin(angle_120, prec_ver)
+        assert _round_decimal_to_binary64(c120) == re_val, f"cos rounding mismatch at {idx}"
+        assert _round_decimal_to_binary64(s120) == im_val, f"sin rounding mismatch at {idx}"
+
+        # Track agreement with libm (informational sanity check; abs error handles cos(pi/2)=0)
+        ang_f = math.pi * br / 1024.0
+        for v_dec, v_libm in ((re_val, math.cos(ang_f)), (im_val, math.sin(ang_f))):
+            diff = abs(v_dec - v_libm)
+            if diff > max_libm_abs_diff:
+                max_libm_abs_diff = diff
 
     # Verify unit magnitude
     for idx in range(1024):
@@ -187,7 +305,15 @@ def gen_fft_tables():
 
     out_path = os.path.join(os.path.dirname(__file__), "..", "src", "fft_tables.h")
     with open(out_path, "w", encoding="utf-8") as f:
-        f.write("/* Generated by tools/gen_tables.py from exp(i*pi*bitrev10(k)/1024). Do not edit manually. */\n")
+        f.write("/*\n")
+        f.write(" * Generated by tools/gen_tables.py using 80-digit Decimal Machin/Taylor\n")
+        f.write(" * arithmetic (not libm), rounded ties-to-even to IEEE 754 binary64, and\n")
+        f.write(" * independently verified at 120 digits. Do not edit manually.\n")
+        f.write(" *\n")
+        f.write(" * Size (1024 entries): for n = 2^logn (1 <= logn <= 10), stage m runs\n")
+        f.write(" * through 2, 4, ..., n/2 and indexes [m .. 2m-1]. Max index for n=1024\n")
+        f.write(" * is 1023; smaller degrees reuse prefixes. Entry 0 is 1 + 0i.\n")
+        f.write(" */\n")
         f.write("#ifndef FALCON_FFT_TABLES_H\n")
         f.write("#define FALCON_FFT_TABLES_H\n\n")
         f.write("/* Real parts of complex FFT twiddles (IEEE 754 binary64 hex literals) */\n")
@@ -203,7 +329,7 @@ def gen_fft_tables():
             f.write("    " + ", ".join(v.hex() for v in chunk) + (",\n" if i + 4 < 1024 else "\n"))
         f.write("};\n\n")
         f.write("#endif /* FALCON_FFT_TABLES_H */\n")
-    print(f"Generated {out_path}: 1024 exact binary64 complex twiddles")
+    print(f"Generated {out_path}: 1024 correctly rounded binary64 twiddles (max |dec - libm| = {max_libm_abs_diff:.3e})")
 
 
 if __name__ == "__main__":

@@ -26,20 +26,6 @@ uint32_t falcon_mq_mul(uint32_t a, uint32_t b)
     return falcon_mq_montymul(falcon_mq_montymul(a, b), FALCON_ZQ_R2);
 }
 
-uint32_t falcon_mq_pow(uint32_t a, uint32_t e)
-{
-    uint32_t r = FALCON_ZQ_R;
-    uint32_t base = falcon_mq_montymul(a, FALCON_ZQ_R2);
-    while (e > 0u) {
-        if ((e & 1u) != 0u) {
-            r = falcon_mq_montymul(r, base);
-        }
-        base = falcon_mq_montymul(base, base);
-        e >>= 1u;
-    }
-    return falcon_mq_montymul(r, 1u);
-}
-
 uint32_t falcon_mq_inv(uint32_t a)
 {
     /*

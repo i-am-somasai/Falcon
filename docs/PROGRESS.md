@@ -9,7 +9,7 @@ Last updated: 2026-12-20 (Phase 3 complete — awaiting review before Phase 4)
 | 0 | Download spec, extract text, `SPEC_NOTES.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md` | **DONE (approved)** | N/A (no C code yet) | Revised per Q1–Q5 & empirical `BaseSampler`/keygen checks |
 | 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | Ref C PRNG refill/tail-drop vectors added; 52/52 tests pass |
 | 2 | `zq` + NTT | **DONE (awaiting review)** | **PASS (100.00% cov)** | 40/40 tests pass (normal & ASan+UBSan); `zq_tables.h` generated |
-| 3 | `fft` | **DONE (awaiting review)** | **PASS (100.00% cov)** | 36/36 tests pass (normal & ASan+UBSan); `fft_tables.h` generated |
+| 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Ready — awaiting go-ahead | — | — |
 | 3 | `fft` | Pending | — | — |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |

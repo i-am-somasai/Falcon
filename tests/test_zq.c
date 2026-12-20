@@ -17,6 +17,20 @@ static int g_fail = 0;
     } \
 } while (0)
 
+static uint32_t mq_pow_test(uint32_t a, uint32_t e)
+{
+    uint32_t r = FALCON_ZQ_R;
+    uint32_t base = falcon_mq_montymul(a, FALCON_ZQ_R2);
+    while (e > 0u) {
+        if ((e & 1u) != 0u) {
+            r = falcon_mq_montymul(r, base);
+        }
+        base = falcon_mq_montymul(base, base);
+        e >>= 1u;
+    }
+    return falcon_mq_montymul(r, 1u);
+}
+
 static uint32_t xorshift32(uint32_t *st)
 {
     uint32_t x = *st;
@@ -123,17 +137,17 @@ static void test_mq_pow_inv(void)
     {
         uint32_t cur = 1u;
         for (e = 0u; e < FALCON_Q; e++) {
-            if (falcon_mq_pow(7u, e) != cur) {
+            if (mq_pow_test(7u, e) != cur) {
                 bad_pow++;
             }
             cur = (uint32_t)(((uint64_t)cur * 7u) % FALCON_Q);
         }
     }
-    CHECK(bad_pow == 0, "mq_pow(7, e) exhaustive over e in [0, q-1]");
-    CHECK(falcon_mq_pow(7u, 1024u) == FALCON_Q - 1u, "7^1024 == -1 mod q");
-    CHECK(falcon_mq_pow(7u, 2048u) == 1u, "7^2048 == 1 mod q");
-    CHECK(falcon_mq_pow(0u, 0u) == 1u, "0^0 == 1");
-    CHECK(falcon_mq_pow(0u, 5u) == 0u, "0^5 == 0");
+    CHECK(bad_pow == 0, "mq_pow_test(7, e) exhaustive over e in [0, q-1]");
+    CHECK(mq_pow_test(7u, 1024u) == FALCON_Q - 1u, "7^1024 == -1 mod q");
+    CHECK(mq_pow_test(7u, 2048u) == 1u, "7^2048 == 1 mod q");
+    CHECK(mq_pow_test(0u, 0u) == 1u, "0^0 == 1");
+    CHECK(mq_pow_test(0u, 5u) == 0u, "0^5 == 0");
 }
 
 static void test_mq_center(void)
@@ -281,7 +295,7 @@ static void test_zq_poly_div_inv(void)
     /* Non-invertible: linear factor (x - w) where w is a 32nd root of -1 mod q:
      * g = 7 has order 2048, so w = 7^(2048/32) = 7^64 satisfies w^16 = -1 mod q! */
     {
-        uint16_t w = (uint16_t)falcon_mq_pow(7u, 64u);
+        uint16_t w = (uint16_t)mq_pow_test(7u, 64u);
         memset(b, 0, sizeof(b));
         b[0] = (uint16_t)(FALCON_Q - w);
         b[1] = 1u;
