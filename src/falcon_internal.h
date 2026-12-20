@@ -99,4 +99,26 @@ void falcon_drbg_update(falcon_ctr_drbg *ctx, const uint8_t *provided_data);
 void falcon_drbg_init(falcon_ctr_drbg *ctx, const uint8_t entropy[48], const uint8_t *pers);
 int falcon_drbg_generate(falcon_ctr_drbg *ctx, uint8_t *out, size_t outlen);
 
+/*
+ * Z_q (q = 12289) field arithmetic, NTT/iNTT, and polynomial ops (Section 3.5, 4.2.2).
+ */
+uint32_t falcon_mq_add(uint32_t a, uint32_t b);
+uint32_t falcon_mq_sub(uint32_t a, uint32_t b);
+uint32_t falcon_mq_montymul(uint32_t a, uint32_t b);
+uint32_t falcon_mq_mul(uint32_t a, uint32_t b);
+uint32_t falcon_mq_pow(uint32_t a, uint32_t e);
+uint32_t falcon_mq_inv(uint32_t a);
+int16_t falcon_mq_center(uint32_t a);
+
+void falcon_zq_ntt(uint16_t *a, unsigned logn);
+void falcon_zq_intt(uint16_t *a, unsigned logn);
+void falcon_zq_ntt_mul(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
+
+void falcon_zq_poly_add(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
+void falcon_zq_poly_sub(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
+void falcon_zq_poly_mul(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn, uint16_t *tmp);
+int falcon_zq_poly_div(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn, uint16_t *tmp);
+int falcon_zq_poly_inv(uint16_t *d, const uint16_t *a, unsigned logn, uint16_t *tmp);
+int falcon_zq_is_invertible(const int8_t *f, unsigned logn, uint16_t *tmp);
+
 #endif /* FALCON_INTERNAL_H */
