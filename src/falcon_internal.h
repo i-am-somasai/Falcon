@@ -170,4 +170,69 @@ int falcon_sampler_z(falcon_prng *p, double mu, double sigma, double sigma_min);
 int falcon_sampler_z_with_fn(double mu, double sigma, double sigma_min,
                              uint8_t (*get_u8)(void *), void *ctx);
 
+/*
+ * Fixed-capacity sign-magnitude base-2^31 bigint (Section 4.4.3, no heap).
+ * Limbs hold 31 magnitude bits each (top bit 0); sign is -1, 0, or +1.
+ */
+#define FALCON_BI_BASE_BITS 31u
+#define FALCON_BI_BASE      (1u << FALCON_BI_BASE_BITS)
+#define FALCON_BI_MASK      (FALCON_BI_BASE - 1u)
+
+typedef struct {
+    uint32_t *limbs;
+    size_t len;
+    size_t cap;
+    int8_t sign;
+} falcon_bi;
+
+void falcon_bi_init(falcon_bi *a, uint32_t *limbs, size_t cap);
+void falcon_bi_zero(falcon_bi *a);
+void falcon_bi_from_i64(falcon_bi *a, int64_t v);
+int falcon_bi_copy(falcon_bi *dst, const falcon_bi *src);
+void falcon_bi_neg(falcon_bi *a);
+int falcon_bi_cmp_abs(const falcon_bi *a, const falcon_bi *b);
+int falcon_bi_cmp(const falcon_bi *a, const falcon_bi *b);
+size_t falcon_bi_bitlen(const falcon_bi *a);
+int falcon_bi_add(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b);
+int falcon_bi_sub(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b);
+int falcon_bi_mul_small(falcon_bi *dst, const falcon_bi *a, uint32_t m);
+int falcon_bi_mul(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b);
+int falcon_bi_lshift(falcon_bi *dst, const falcon_bi *a, size_t bits);
+void falcon_bi_rshift(falcon_bi *dst, const falcon_bi *a, size_t bits);
+/* Binary GCD (Section 4.4.3, pp. 59-60): finds g = gcd(f, h) and u, v with u*f - v*h = g. */
+int falcon_bi_binary_gcd(falcon_bi *g, falcon_bi *u, falcon_bi *v,
+                         const falcon_bi *f, const falcon_bi *h,
+                         uint32_t *scratch, size_t sc_cap);
+double falcon_bi_to_double(const falcon_bi *a, int *exp_out);
+
+/*
+ * Key generation (Algorithms 4-7, Sections 3.8, 3.11.5, 4.4).
+ */
+unsigned falcon_max_fg_bits(unsigned logn);
+void falcon_keygen_sample_fg(falcon_prng *rng, int8_t *f, int8_t *g, unsigned logn);
+int falcon_keygen_check_res_odd(const int8_t *f, const int8_t *g, unsigned logn);
+int falcon_keygen_check_fg_sqnorm(const int8_t *f, const int8_t *g, unsigned logn);
+int falcon_keygen_check_gs_norm(const int8_t *f, const int8_t *g, unsigned logn, double *tmp);
+int falcon_keygen_check_ntru_eq(const int8_t *f, const int8_t *g,
+                                const int8_t *F, const int8_t *G,
+                                unsigned logn, int64_t *tmp);
+int falcon_keygen_check_fg_range(const int8_t *f, const int8_t *g,
+                                 const int8_t *F, const int8_t *G, unsigned logn);
+int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
+                         const falcon_bi *f, const falcon_bi *g,
+                         unsigned logn, double *ftmp,
+                         uint32_t *bs, size_t bs_cap);
+int falcon_keygen_ntrusolve(int8_t *F, int8_t *G,
+                            const int8_t *f, const int8_t *g,
+                            unsigned logn, void *scratch, size_t sc_len);
+int falcon_keygen_ntrugen(falcon_prng *rng, int8_t *f, int8_t *g,
+                          int8_t *F, int8_t *G, uint16_t *h,
+                          unsigned logn, void *scratch, size_t sc_len);
+int falcon_keygen_compute_h(uint16_t *h, const int8_t *f, const int8_t *g,
+                            unsigned logn, uint16_t *tmp);
+int falcon_keygen_complete_G(int8_t *G, const int8_t *f, const int8_t *g,
+                             const int8_t *F, unsigned logn, uint16_t *tmp);
+int falcon_keygen_pk_from_sk(uint16_t *h, const int8_t *f, const int8_t *g,
+                             unsigned logn, uint16_t *tmp);
+
 #endif /* FALCON_INTERNAL_H */

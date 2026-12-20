@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 4 complete — awaiting review before Phase 5)
+Last updated: 2026-12-20 (Phase 5a complete — awaiting review before Phase 5b)
 
 ## Phase Status
 
@@ -11,10 +11,9 @@ Last updated: 2026-12-20 (Phase 4 complete — awaiting review before Phase 5)
 | 2 | `zq` + NTT | **DONE (approved)** | **PASS (100.00% cov)** | 40/40 tests; `falcon_mq_pow` moved into `tests/test_zq.c` |
 | 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
-| 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Ready — awaiting go-ahead | — | — |
-| 3 | `fft` | Pending | — | — |
-| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |
-| 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Pending | — | — |
+| 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (awaiting review)** | **PASS (98.02% cov)** | 108/108 tests; 29/29 exact keys across `n=8,16,32,64` |
+| 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | Pending | — | Waiting on 5a approval |
+| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | Pending | — | — |
 | 6 | `ffldl` tree | Pending | — | — |
 | 7 | `ffsampling` + `sign` | Pending | — | — |
 | 8 | `verify` + `codec` | Pending | — | — |
@@ -50,7 +49,21 @@ Last updated: 2026-12-20 (Phase 4 complete — awaiting review before Phase 5)
 
 ## Next Step
 
-Waiting for user review of **Phase 4 (`gauss`)** and go-ahead for **Phase 5 (`bigint` + `keygen`)**.
+Waiting for user review of **Phase 5a (`bigint` + Stage-1 `keygen`)** and go-ahead for **Phase 5b (RNS/NTT)**.
+
+## Phase 5a Log
+- Added `tools/gen_bigint_vectors.py` generating `tests/bigint_vectors.h` (Python arbitrary-precision 10,000-bit add/sub/mul, limb-boundary carries, shifts by 0/31/62/47, 1,024-bit odd coprime GCD pair).
+- Wrote `tests/test_bigint_keygen.c` first: bigint arithmetic/comparison/shift/sign/zero checks vs Python vectors; binary GCD Bézout tests (`u*f - v*h = g`, including 1,024-bit pair and failure cases); `falcon_bi_to_double` (zero, negative, 10,000-bit normalized exponent); schoolbook oracle `N(f)(x^2) == f(x)*f(-x)`; keygen filters & failure paths (even resultant, `‖(g,-f)‖² > 16822`, high GS norm, non-invertible `f`, `gcd != 1`, `-128` / `n=512` `max_fg_bits` bounds, bad `fG - gF`); Stage-1 `NTRUGen` across `n=8` (15 keys), `n=16` (8), `n=32` (4), `n=64` (2) verifying exact `fG - gF = q`, `complete_G`, and `pk_from_sk`.
+- Implemented `src/bigint.c` (fixed-capacity sign-magnitude base-`2^31`, zero heap, binary GCD per §4.4.3, `falcon_bi_to_double`) and `src/keygen.c` (Stage-1 schoolbook `NTRUSolve`, Babai `Reduce`, eq. (3.29) `sample_fg`, filters, `check_ntru_eq`, `compute_h`, `complete_G`, `pk_from_sk`).
+- Removed `falcon_bipoly_schoolbook_*` entries from `tools/test_hooks.txt` (oracle lives in `tests/test_bigint_keygen.c`).
+- Bugs caught & fixed during Phase 5a verification:
+  1. `src/keygen.c` (`falcon_keygen_check_fg_range`): `-Werror=type-limits` on `F[i] >= 128` / `G[i] >= 128` for `int8_t` → simplified to `F[i] == -128 || G[i] == -128`.
+  2. `src/bigint.c` (`falcon_bi_to_double`): mantissa accumulation loop could reach `got > 63` (causing `1ULL << got` UB and corrupting Babai reduction for `n >= 16`) → capped cleanly at 63 bits with `ldexp((double)mant, -got)` and normalization `res >= 1.0 → (0.5, bits+1)`. Added `#include <math.h>`.
+  3. `src/bigint.c` (`bi_sub_abs`): UBSan caught signed overflow on `(int32_t)FALCON_BI_BASE` (`-2147483648`) → replaced with branchless unsigned borrow (`diff = al - bl - borrow; borrow = diff >> 31u; dst = diff & FALCON_BI_MASK`).
+  4. `tests/test_bigint_keygen.c`: ASan caught `logn=9` `fg_range` test reading past 64-byte stack arrays → switched to dedicated 512-byte arrays and added `F=-128` / `G=-128` assertions.
+- `make test`: `test_bigint_keygen` 108/108, `test_fft` 50/50, `test_gauss` 47/47, `test_shake_prng_drbg` 52/52, `test_zq` 40/40 (**297/297 passed**).
+- `make san` (ASan + UBSan): **297/297 passed**.
+- `make audit`: **PASS** — 1384/1412 lines (**98.02%**; `bigint.c` 96.12%, `keygen.c` 95.53%, all others 100.00%), 90/90 declared functions defined, 0 forbidden tokens, 0 skipped tests, 0 uncovered functions.
 
 ## Phase 4 Log
 - Wrote `tests/test_gauss.c` first: Table 3.1 sums and exact `RCDT[i]` / `RCDT[i]-1` boundaries; all 16 Table 3.2 vectors; all 1,024 `test-vector-sampler-falcon512.txt` and 2,048 `test-vector-sampler-falcon1024.txt` traces (exact `z` and exact byte count); `ApproxExp` 10,005-point grid vs `exp(-x)` (`max_abs_err = 4.441e-16`, `max_rel_err = 6.274e-16`); `BerExp` edge cases (`x = 0, ccs = 1`, negative clamp, `s >= 64` saturation); deterministic fixed-seed distribution tests for `BaseSampler` (chi2 `3.767` / df=9, `N=200k`), `BerExp` (3 rates within 4σ, `N=50k` each), and `SamplerZ` (2 parameter pairs, mean/var/chi2, `N=100k` each).

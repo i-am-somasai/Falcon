@@ -6,5 +6,3 @@ falcon_drbg_generate                    # KAT harness only: generates NIST rando
 falcon_base_sampler_from_bytes          # Table 3.2 / sampler test vectors: BE 9-byte wrapper around falcon_base_sampler_core
 falcon_ber_exp_with_fn                  # Table 3.2 / sampler test vectors: injects deterministic byte stream into BerExp
 falcon_sampler_z_with_fn                # Table 3.2 / sampler test vectors: injects deterministic byte stream into SamplerZ
-falcon_bipoly_schoolbook_mul_mod_phi    # NTRUSolve Stage 1 oracle: schoolbook bigint poly mul cross-checking Stage 2 RNS/NTT
-falcon_bipoly_schoolbook_field_norm     # NTRUSolve Stage 1 oracle: schoolbook bigint field norm cross-checking Stage 2 RNS/NTT
