@@ -12,17 +12,12 @@ static inline uint32_t rotl32(uint32_t x, unsigned n)
     return (x << n) | (x >> (32u - n));
 }
 
-static void quarter_round(uint32_t st[16], unsigned a, unsigned b, unsigned c, unsigned d)
-{
-    st[a] += st[b];
-    st[d] = rotl32(st[d] ^ st[a], 16u);
-    st[c] += st[d];
-    st[b] = rotl32(st[b] ^ st[c], 12u);
-    st[a] += st[b];
-    st[d] = rotl32(st[d] ^ st[a], 8u);
-    st[c] += st[d];
-    st[b] = rotl32(st[b] ^ st[c], 7u);
-}
+#define FALCON_QR(a, b, c, d) do { \
+    a += b; d = rotl32(d ^ a, 16u); \
+    c += d; b = rotl32(b ^ c, 12u); \
+    a += b; d = rotl32(d ^ a, 8u);  \
+    c += d; b = rotl32(b ^ c, 7u);  \
+} while (0)
 
 void falcon_prng_seed(falcon_prng *p, falcon_shake256_ctx *src)
 {
@@ -41,41 +36,53 @@ void falcon_prng_seed(falcon_prng *p, falcon_shake256_ctx *src)
 void falcon_prng_refill(falcon_prng *p)
 {
     uint64_t cc = p->ctr;
-    size_t u, v;
+    uint32_t s0 = p->s[0], s1 = p->s[1], s2 = p->s[2], s3 = p->s[3];
+    uint32_t s4 = p->s[4], s5 = p->s[5], s6 = p->s[6], s7 = p->s[7];
+    uint32_t s8 = p->s[8], s9 = p->s[9], s10 = p->s[10], s11 = p->s[11];
+    size_t u;
 
     /*
      * Produce 8 consecutive ChaCha20 blocks interleaved word-by-word
      * (matching refs/falcon.py/rng.py and the AVX2 8-way layout in rng.c).
+     * Scalar register state avoids stack copies inside the 10-round loop.
      */
     for (u = 0u; u < 8u; u++) {
-        uint32_t init[16];
-        uint32_t st[16];
+        uint32_t x0 = CHACHA_CW[0], x1 = CHACHA_CW[1], x2 = CHACHA_CW[2], x3 = CHACHA_CW[3];
+        uint32_t x4 = s0, x5 = s1, x6 = s2, x7 = s3;
+        uint32_t x8 = s4, x9 = s5, x10 = s6, x11 = s7;
+        uint32_t x12 = s8, x13 = s9;
+        uint32_t i14 = s10 ^ (uint32_t)cc;
+        uint32_t i15 = s11 ^ (uint32_t)(cc >> 32u);
+        uint32_t x14 = i14, x15 = i15;
         unsigned round;
 
-        for (v = 0u; v < 4u; v++) {
-            init[v] = CHACHA_CW[v];
-        }
-        for (v = 0u; v < 10u; v++) {
-            init[4u + v] = p->s[v];
-        }
-        init[14] = p->s[10] ^ (uint32_t)cc;
-        init[15] = p->s[11] ^ (uint32_t)(cc >> 32u);
-        memcpy(st, init, sizeof(st));
-
         for (round = 0u; round < 10u; round++) {
-            quarter_round(st, 0u, 4u, 8u, 12u);
-            quarter_round(st, 1u, 5u, 9u, 13u);
-            quarter_round(st, 2u, 6u, 10u, 14u);
-            quarter_round(st, 3u, 7u, 11u, 15u);
-            quarter_round(st, 0u, 5u, 10u, 15u);
-            quarter_round(st, 1u, 6u, 11u, 12u);
-            quarter_round(st, 2u, 7u, 8u, 13u);
-            quarter_round(st, 3u, 4u, 9u, 14u);
+            FALCON_QR(x0, x4, x8,  x12);
+            FALCON_QR(x1, x5, x9,  x13);
+            FALCON_QR(x2, x6, x10, x14);
+            FALCON_QR(x3, x7, x11, x15);
+            FALCON_QR(x0, x5, x10, x15);
+            FALCON_QR(x1, x6, x11, x12);
+            FALCON_QR(x2, x7, x8,  x13);
+            FALCON_QR(x3, x4, x9,  x14);
         }
 
-        for (v = 0u; v < 16u; v++) {
-            falcon_store32_le(p->buf + (u << 2u) + (v << 5u), st[v] + init[v]);
-        }
+        falcon_store32_le(p->buf + (u << 2u) + (0u  << 5u), x0  + CHACHA_CW[0]);
+        falcon_store32_le(p->buf + (u << 2u) + (1u  << 5u), x1  + CHACHA_CW[1]);
+        falcon_store32_le(p->buf + (u << 2u) + (2u  << 5u), x2  + CHACHA_CW[2]);
+        falcon_store32_le(p->buf + (u << 2u) + (3u  << 5u), x3  + CHACHA_CW[3]);
+        falcon_store32_le(p->buf + (u << 2u) + (4u  << 5u), x4  + s0);
+        falcon_store32_le(p->buf + (u << 2u) + (5u  << 5u), x5  + s1);
+        falcon_store32_le(p->buf + (u << 2u) + (6u  << 5u), x6  + s2);
+        falcon_store32_le(p->buf + (u << 2u) + (7u  << 5u), x7  + s3);
+        falcon_store32_le(p->buf + (u << 2u) + (8u  << 5u), x8  + s4);
+        falcon_store32_le(p->buf + (u << 2u) + (9u  << 5u), x9  + s5);
+        falcon_store32_le(p->buf + (u << 2u) + (10u << 5u), x10 + s6);
+        falcon_store32_le(p->buf + (u << 2u) + (11u << 5u), x11 + s7);
+        falcon_store32_le(p->buf + (u << 2u) + (12u << 5u), x12 + s8);
+        falcon_store32_le(p->buf + (u << 2u) + (13u << 5u), x13 + s9);
+        falcon_store32_le(p->buf + (u << 2u) + (14u << 5u), x14 + i14);
+        falcon_store32_le(p->buf + (u << 2u) + (15u << 5u), x15 + i15);
         cc++;
     }
 
