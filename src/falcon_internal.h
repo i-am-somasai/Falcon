@@ -206,6 +206,25 @@ int falcon_bi_binary_gcd(falcon_bi *g, falcon_bi *u, falcon_bi *v,
 double falcon_bi_to_double(const falcon_bi *a, int *exp_out);
 
 /*
+ * RNS / NTT arithmetic over 31-bit primes p == 1 (mod 2048) (Section 4.4.3).
+ * Pure uint64_t modular arithmetic (no __int128).
+ */
+size_t falcon_rns_needed_primes(size_t bits_a, size_t bits_b, unsigned logn);
+uint32_t falcon_rns_montymul(uint32_t a, uint32_t b, uint32_t p, uint32_t p0i);
+uint32_t falcon_rns_invmod(uint32_t a, uint32_t p, uint32_t p0i, uint32_t r2);
+void falcon_rns_ntt(uint32_t *a, unsigned logn, size_t prime_idx);
+void falcon_rns_intt(uint32_t *a, unsigned logn, size_t prime_idx);
+uint32_t falcon_rns_bi_to_modp(const falcon_bi *a, uint32_t p);
+void falcon_rns_precompute_invp(uint32_t *inv_p, size_t k);
+int falcon_rns_crt_to_bi(falcon_bi *dst, const uint32_t *residues, size_t k,
+                         const uint32_t *inv_p, uint32_t *scratch, size_t sc_cap);
+int falcon_rns_bipoly_mul_mod_phi(falcon_bi *dst, const falcon_bi *a,
+                                  const falcon_bi *b, unsigned logn,
+                                  uint32_t *scratch, size_t sc_cap);
+int falcon_rns_bipoly_field_norm(falcon_bi *dst, const falcon_bi *a,
+                                 unsigned logn, uint32_t *scratch, size_t sc_cap);
+
+/*
  * Key generation (Algorithms 4-7, Sections 3.8, 3.11.5, 4.4).
  */
 unsigned falcon_max_fg_bits(unsigned logn);

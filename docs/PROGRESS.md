@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 5a complete — awaiting review before Phase 5b)
+Last updated: 2026-12-20 (Phase 5b complete — awaiting review before Phase 5c)
 
 ## Phase Status
 
@@ -11,9 +11,9 @@ Last updated: 2026-12-20 (Phase 5a complete — awaiting review before Phase 5b)
 | 2 | `zq` + NTT | **DONE (approved)** | **PASS (100.00% cov)** | 40/40 tests; `falcon_mq_pow` moved into `tests/test_zq.c` |
 | 3 | `fft` | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 50/50 tests; Decimal-rounded twiddles; `n=16,64,512` oracle |
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
-| 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (awaiting review)** | **PASS (98.02% cov)** | 108/108 tests; 29/29 exact keys across `n=8,16,32,64` |
-| 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | Pending | — | Waiting on 5a approval |
-| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | Pending | — | — |
+| 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (approved + cleanup `1a1acdc`)** | **PASS (99.65% cov)** | 136/136 tests; bit-exact `to_double`; 340 exact keys (`n=8..64`) |
+| 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (awaiting review)** | **PASS (99.08% cov)** | 46/46 RNS tests; 384 primes MR-verified in C; no `__int128`; dead schoolbook removed from `src/` |
+| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | Pending | — | Waiting on 5b approval |
 | 6 | `ffldl` tree | Pending | — | — |
 | 7 | `ffsampling` + `sign` | Pending | — | — |
 | 8 | `verify` + `codec` | Pending | — | — |
@@ -49,7 +49,21 @@ Last updated: 2026-12-20 (Phase 5a complete — awaiting review before Phase 5b)
 
 ## Next Step
 
-Waiting for user review of **Phase 5a (`bigint` + Stage-1 `keygen`)** and go-ahead for **Phase 5b (RNS/NTT)**.
+Waiting for user review of **Phase 5b (RNS/NTT)** and go-ahead for **Phase 5c (`n=512` & `n=1024` keygen)**.
+
+## Phase 5b Log
+- Added `tools/gen_rns_primes.py` generating `src/rns_tables.h` (384 descending primes `p < 2^31`, `p ≡ 1 mod 2048`, `min = 2139033601`, `max = 2147473409`, with `p0i = -p^{-1} mod 2^32`, `r2 = 2^64 mod p`, `g_mont`, `ig_mont`).
+- Wrote `tests/test_rns.c` first: deterministic Miller-Rabin primality re-verification of all 384 primes in C (pure `uint64_t`), Montgomery/root checks, NTT/iNTT round-trips (`logn=1..10`) and schoolbook products (`logn=1..7`), `needed_primes` overflow guard, Garner CRT signed checks (including Python 10,000-bit positive & negative vectors), and full cross-check of `bipoly_mul_mod_phi` & `bipoly_field_norm` vs Stage-1 schoolbook oracle (`logn=0..6`, random + extreme coefficients + error paths).
+- Implemented `src/rns.c` (pure `uint64_t`, zero `__int128`, zero heap, dynamic prime count `bits_a + bits_b + logn + 34` over floor 30 bits/prime, Garner mixed-radix CRT centered into `(-M/2, M/2]` using scratch `x` then copying to `dst`).
+- Replaced `sb_bipoly_mul_mod_phi` in `src/keygen.c` with `falcon_rns_bipoly_mul_mod_phi` and `falcon_rns_bipoly_field_norm`; removed dead schoolbook helper from `src/`.
+- `make test` & `make san`: **371/371 passed** (`test_rns` 46, `test_bigint_keygen` 136, `test_fft` 50, `test_gauss` 47, `test_shake_prng_drbg` 52, `test_zq` 40).
+- `make audit`: **PASS** — **1616/1631 (99.08%)** (`rns.c` 97.13%, `keygen.c` 97.52%, `bigint.c` 100.00%, all others 100.00%), 100/100 declared functions defined, 0 forbidden tokens, 0 skipped tests, 0 uncovered functions.
+
+## Phase 5a Cleanup Log (`1a1acdc`)
+- Added sticky-bit IEEE 754 round-to-nearest-even to `falcon_bi_to_double` in `src/bigint.c`; merged duplicate `new_max >= max_FG` break in `src/keygen.c`.
+- Extended `tools/gen_bigint_vectors.py` / `tests/bigint_vectors.h` with 21 exact `to_double` vectors (63/64/65/86/100/1000/10000 bits, powers of 2, `2^k-1`, negatives, rounding ties) and exact Python intermediates (`N(f)`, lift `F'(x^2)g(-x)`, `Reduce`) for `n=2, 4, 8, 16`.
+- Expanded `tests/test_bigint_keygen.c`: all 21 `to_double` exact, all 4 intermediate sets exact, all failure/capacity-exhaustion tests, and increased key counts (`n=8`: 200 keys / 4.96% accept; `n=16`: 100 / 5.28%; `n=32`: 30 / 4.70%; `n=64`: 10 / 4.50%).
+- `make test` & `make san`: 325/325 passed; `make audit`: **PASS** — 1416/1421 (99.65%), `bigint.c` 100.00%, `keygen.c` 98.60%.
 
 ## Phase 5a Log
 - Added `tools/gen_bigint_vectors.py` generating `tests/bigint_vectors.h` (Python arbitrary-precision 10,000-bit add/sub/mul, limb-boundary carries, shifts by 0/31/62/47, 1,024-bit odd coprime GCD pair).

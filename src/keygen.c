@@ -155,43 +155,6 @@ int falcon_keygen_check_fg_range(const int8_t *f, const int8_t *g,
     return 1;
 }
 
-/*
- * Stage-1 schoolbook bigint polynomial multiplication mod (x^n + 1).
- * Replaced in Stage 2 (Phase 5b) by RNS/NTT.
- */
-static int sb_bipoly_mul_mod_phi(falcon_bi *dst, const falcon_bi *a,
-                                 const falcon_bi *b, unsigned logn,
-                                 uint32_t *sc, size_t sc_cap)
-{
-    size_t n = (size_t)1u << logn;
-    size_t i, j;
-    falcon_bi prod;
-
-    if (sc_cap < dst[0].cap) {
-        return FALCON_ERR_SIZE;
-    }
-    falcon_bi_init(&prod, sc, sc_cap);
-    for (i = 0u; i < n; i++) {
-        falcon_bi_zero(&dst[i]);
-    }
-    for (i = 0u; i < n; i++) {
-        if (a[i].sign == 0) continue;
-        for (j = 0u; j < n; j++) {
-            size_t k;
-            if (b[j].sign == 0) continue;
-            if (falcon_bi_mul(&prod, &a[i], &b[j]) != FALCON_OK) return FALCON_ERR_SIZE;
-            k = i + j;
-            if (k < n) {
-                if (falcon_bi_add(&dst[k], &dst[k], &prod) != FALCON_OK) return FALCON_ERR_SIZE;
-            } else {
-                k -= n;
-                if (falcon_bi_sub(&dst[k], &dst[k], &prod) != FALCON_OK) return FALCON_ERR_SIZE;
-            }
-        }
-    }
-    return FALCON_OK;
-}
-
 static size_t poly_max_bitlen(const falcon_bi *p, size_t n)
 {
     size_t m = 0u, i;
@@ -380,8 +343,7 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
 
     {
         size_t sub_lcap = depth_limb_cap(logn - 1u);
-        size_t need = 4u * hn * sub_lcap + 4u * hn * lcap + 2u * n * lcap;
-        falcon_bi f0[32], f1[32], sq0[32], sq1[32];
+        size_t need = 4u * hn * sub_lcap + 2u * n * lcap;
         falcon_bi fn[32], gn[32], Fn[32], Gn[32];
         falcon_bi lift[64], alt[64];
 
@@ -395,35 +357,13 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
             falcon_bi_init(&Fn[i], bs + off, sub_lcap); off += sub_lcap;
             falcon_bi_init(&Gn[i], bs + off, sub_lcap); off += sub_lcap;
         }
-        for (i = 0u; i < hn; i++) {
-            falcon_bi_init(&f0[i],  bs + off, lcap); off += lcap;
-            falcon_bi_init(&f1[i],  bs + off, lcap); off += lcap;
-            falcon_bi_init(&sq0[i], bs + off, lcap); off += lcap;
-            falcon_bi_init(&sq1[i], bs + off, lcap); off += lcap;
-        }
 
-        /* Compute f' = N(f) = f0^2 - x * f1^2 */
-        for (i = 0u; i < hn; i++) {
-            if (falcon_bi_copy(&f0[i], &f[2u * i]) != FALCON_OK) return FALCON_ERR_SIZE;
-            if (falcon_bi_copy(&f1[i], &f[2u * i + 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
+        /* Compute f' = N(f) and g' = N(g) using RNS/NTT. */
+        if (falcon_rns_bipoly_field_norm(fn, f, logn, bs + off, bs_cap - off) != FALCON_OK) {
+            return FALCON_ERR_SIZE;
         }
-        if (sb_bipoly_mul_mod_phi(sq0, f0, f0, logn - 1u, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
-        if (sb_bipoly_mul_mod_phi(sq1, f1, f1, logn - 1u, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
-        if (falcon_bi_add(&fn[0], &sq0[0], &sq1[hn - 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
-        for (i = 1u; i < hn; i++) {
-            if (falcon_bi_sub(&fn[i], &sq0[i], &sq1[i - 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
-        }
-
-        /* Compute g' = N(g) = g0^2 - x * g1^2 */
-        for (i = 0u; i < hn; i++) {
-            if (falcon_bi_copy(&f0[i], &g[2u * i]) != FALCON_OK) return FALCON_ERR_SIZE;
-            if (falcon_bi_copy(&f1[i], &g[2u * i + 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
-        }
-        if (sb_bipoly_mul_mod_phi(sq0, f0, f0, logn - 1u, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
-        if (sb_bipoly_mul_mod_phi(sq1, f1, f1, logn - 1u, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
-        if (falcon_bi_add(&gn[0], &sq0[0], &sq1[hn - 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
-        for (i = 1u; i < hn; i++) {
-            if (falcon_bi_sub(&gn[i], &sq0[i], &sq1[i - 1u]) != FALCON_OK) return FALCON_ERR_SIZE;
+        if (falcon_rns_bipoly_field_norm(gn, g, logn, bs + off, bs_cap - off) != FALCON_OK) {
+            return FALCON_ERR_SIZE;
         }
 
         /* Recursive call; propagate failure immediately (Alg. 6 line 10). */
@@ -431,8 +371,7 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
             return FALCON_ERR_BADARG;
         }
 
-        /* Reuse f0..sq1 region for lifting F(x) = F'(x^2)*g(-x), G(x) = G'(x^2)*f(-x) */
-        off -= 4u * hn * lcap;
+        /* Lifting F(x) = F'(x^2)*g(-x), G(x) = G'(x^2)*f(-x) via RNS/NTT. */
         for (i = 0u; i < n; i++) {
             falcon_bi_init(&lift[i], bs + off, F[0].cap); off += F[0].cap;
             falcon_bi_init(&alt[i],  bs + off, F[0].cap); off += F[0].cap;
@@ -446,7 +385,9 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
             if (falcon_bi_copy(&alt[i], &g[i]) != FALCON_OK) return FALCON_ERR_SIZE;
             if ((i & 1u) != 0u) falcon_bi_neg(&alt[i]);
         }
-        if (sb_bipoly_mul_mod_phi(F, lift, alt, logn, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
+        if (falcon_rns_bipoly_mul_mod_phi(F, lift, alt, logn, bs + off, bs_cap - off) != FALCON_OK) {
+            return FALCON_ERR_SIZE;
+        }
 
         for (i = 0u; i < hn; i++) {
             if (falcon_bi_copy(&lift[2u * i], &Gn[i]) != FALCON_OK) return FALCON_ERR_SIZE;
@@ -456,7 +397,9 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
             if (falcon_bi_copy(&alt[i], &f[i]) != FALCON_OK) return FALCON_ERR_SIZE;
             if ((i & 1u) != 0u) falcon_bi_neg(&alt[i]);
         }
-        if (sb_bipoly_mul_mod_phi(G, lift, alt, logn, bs + off, bs_cap - off) != FALCON_OK) return FALCON_ERR_SIZE;
+        if (falcon_rns_bipoly_mul_mod_phi(G, lift, alt, logn, bs + off, bs_cap - off) != FALCON_OK) {
+            return FALCON_ERR_SIZE;
+        }
 
         return falcon_keygen_reduce(F, G, f, g, logn, ftmp, bs + off, bs_cap - off);
     }
