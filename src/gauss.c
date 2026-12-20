@@ -157,11 +157,20 @@ uint64_t falcon_approx_exp(double x, double ccs)
 {
     uint64_t y = FALCON_EXP_C[0];
     uint64_t z = double_unit_to_u64_p63(x);
-    size_t i;
 
-    for (i = 1u; i < 13u; i++) {
-        y = FALCON_EXP_C[i] - mul64_shr63(z, y);
-    }
+    /* Explicitly unrolled Horner evaluation: zero loop branches at -O0/-O2/-O3. */
+    y = FALCON_EXP_C[1]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[2]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[3]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[4]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[5]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[6]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[7]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[8]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[9]  - mul64_shr63(z, y);
+    y = FALCON_EXP_C[10] - mul64_shr63(z, y);
+    y = FALCON_EXP_C[11] - mul64_shr63(z, y);
+    y = FALCON_EXP_C[12] - mul64_shr63(z, y);
     z = double_unit_to_u64_p63(ccs);
     y = mul64_shr63(z, y);
     return y;

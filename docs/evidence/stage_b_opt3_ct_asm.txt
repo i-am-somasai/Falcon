@@ -1,0 +1,7 @@
+PASS (fixed-count loop exit only): falcon_base_sampler_core (gcc -O0)
+PASS: falcon_approx_exp (gcc -O0) — zero conditional jumps
+PASS: falcon_base_sampler_core (gcc -O2) — zero conditional jumps
+PASS: falcon_approx_exp (gcc -O2) — zero conditional jumps
+PASS: falcon_base_sampler_core (gcc -O3) — zero conditional jumps
+PASS: falcon_approx_exp (gcc -O3) — zero conditional jumps
+=== CT ASM CHECK PASSED ===
