@@ -259,4 +259,21 @@ int falcon_keygen_complete_G(int8_t *G, const int8_t *f, const int8_t *g,
 int falcon_keygen_pk_from_sk(uint16_t *h, const int8_t *f, const int8_t *g,
                              unsigned logn, uint16_t *tmp);
 
+/*
+ * Fast Fourier LDL* tree (Algorithm 9, Section 3.9, pp. 37-38).
+ * Leaves store sigma / sqrt(d) (Q2); conversion to SamplerZ params lives in gauss.c.
+ */
+size_t falcon_ffldl_treesize(unsigned logn);
+void falcon_ffldl_gram(double *g00, double *g01, double *g11,
+                       const int8_t *f, const int8_t *g,
+                       const int8_t *F, const int8_t *G,
+                       unsigned logn, double *tmp);
+void falcon_ffldl_build(double *tree, const double *g00, const double *g01,
+                        const double *g11, unsigned logn, double *tmp);
+int falcon_ffldl_normalize(double *tree, double sigma, unsigned logn);
+int falcon_ffldl_expand_sk(double *tree, int8_t *G_out,
+                           const int8_t *f, const int8_t *g, const int8_t *F,
+                           double sigma, unsigned logn,
+                           double *ftmp, uint16_t *ztmp);
+
 #endif /* FALCON_INTERNAL_H */

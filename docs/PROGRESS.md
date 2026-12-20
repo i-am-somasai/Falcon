@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 5 complete — awaiting review before Phase 6)
+Last updated: 2026-12-20 (Phase 6 complete — awaiting review before Phase 7)
 
 ## Phase Status
 
@@ -13,9 +13,9 @@ Last updated: 2026-12-20 (Phase 5 complete — awaiting review before Phase 6)
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
 | 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (approved + cleanup `1a1acdc`)** | **PASS (99.65% cov)** | 136/136 tests; bit-exact `to_double`; 340 exact keys (`n=8..64`) |
 | 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (approved + addendum `3d777d7`)** | **PASS (99.27% cov)** | `logn=7..10` oracle, `sample_fg` stats, `test-long` split |
-| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (awaiting review)** | **PASS (99.28% cov)** | 20/20 Falcon-512, 5/5 Falcon-1024 exact; HWM 43.1%/50.3%; 0 canary errs |
-| 6 | `ffldl` tree | Pending | — | Waiting on Phase 5c approval |
-| 7 | `ffsampling` + `sign` | Pending | — | — |
+| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
+| 6 | `ffldl` tree | **DONE (awaiting review)** | **PASS (99.60% cov)** | 91/91 tests; `ffldl.c` 100.00%; `n=8,16,64` oracle & `n=512,1024` keys |
+| 7 | `ffsampling` + `sign` | Pending | — | Waiting on Phase 6 approval (`AUDIT_STRICT_CALLERS=1` due) |
 | 8 | `verify` + `codec` | Pending | — | — |
 | 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
 | 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
@@ -49,7 +49,22 @@ Last updated: 2026-12-20 (Phase 5 complete — awaiting review before Phase 6)
 
 ## Next Step
 
-Waiting for user review of **Phase 5c (`n=512` & `n=1024` keygen)** and go-ahead for **Phase 6 (`ffldl` tree)**.
+Waiting for user review of **Phase 6 (`ffldl` tree)** and go-ahead for **Phase 7 (`ffsampling` + `sign`, enabling `AUDIT_STRICT_CALLERS=1`)**.
+
+## Phase 6 Log
+- Added `tools/gen_ffldl_oracle.py` generating `tests/ffldl_oracle_vectors.h` from `refs/falcon.py` (`fft`, `ffsampling`, `ntrugen`) at `n = 8, 16, 64` using the Gray-code layout map.
+- Wrote `tests/test_ffldl.c` first: `treesize == (logn+1)*2^logn` (`logn=0..10`), Gram determinant `G00*G11 - |G01|^2 == q^2`, `falcon.py` oracle cross-checks at `n=8, 16, 64` with tolerances tightened to ~17–40× observed max error, `normalize` edge/error checks (`0`, `-1`, `NaN`), `expand_sk` non-invertible rejection and bit-exact match vs full-basis build, and real Falcon-512 / Falcon-1024 keys verifying `G = B*B^*` tree reconstruction (`recon_rel <= 7.88e-16`) and every leaf `sigma` inside `[sigma_min, sigma_max]`.
+- Implemented `src/ffldl.c` (`falcon_ffldl_treesize`, `falcon_ffldl_gram`, `falcon_ffldl_build`, `falcon_ffldl_normalize`, `falcon_ffldl_expand_sk`; leaf stores `sigma / sqrt(d)` per Q2).
+- `make test` & `make san`: `test_ffldl` **91/91 passed**; all fast tests pass cleanly.
+- `make audit`: **PASS** — **1724/1731 (99.60%)** (9/10 files at **100.00%**, including `ffldl.c` 69/69 lines & 14/14 branches; `keygen.c` 98.04%), 106/106 declared functions defined, 18 pending callers (down from 21), 0 forbidden tokens, 0 skipped tests.
+
+## Phase 5 Cleanup Log (`ff2dabb`)
+- Added `FALCON_REDUCE_MAX_ITERS = 512` returning `FALCON_ERR_INTERNAL` (tested with `n=2, F=2^17360, f=3`) and equal-bitlen step test (`eq_bitlen_steps`: 1 in 60 Falcon-512 keys, 3 in 30 Falcon-1024 keys).
+- Added 20,000-attempt filter-only breakdown (`n=512`: **2.41%**, `n=1024`: **1.54%**) and `sample_fg` 4-SE checks at `n=512, 1024`.
+- Expanded `long_keygen_5c.c` to **60 keys at `n=512`** and **30 keys at `n=1024`** with per-depth mean ± std (depth-10 `max f,g = 6275.60 ± 19.32` vs `2 * 3137.87 = 6275.74`; noted spec's `6307.52` discrepancy in `docs/DESIGN.md`).
+- Removed 5 provably unreachable internal `mcap = k + 2` guards from `src/rns.c` (documented invariant); `rns.c` now **100.00%**.
+- Created `docs/DESIGN.md` and updated `README.md` with keygen scratch/timing limits.
+- `make audit`: **PASS** — **1655/1662 (99.58%)**.
 
 ## Phase 5c Log
 - Generalized `src/keygen.c` to `logn = 0..10` with zero heap allocation: added `FALCON_KEYGEN_SCRATCH_SIZE(logn)` (`512 KiB + n * 1024`), §4.4.3 `depth_limb_cap` table (`CAPS[11]`), scratch-allocated `falcon_bi` descriptor arena and `ftmp`/`eqtmp`/`ztmp` (< 256 B stack/frame), and tightened `Reduce` break guard to `new_max > max_FG` (per 5b addendum mutation finding).
