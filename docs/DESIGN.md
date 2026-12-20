@@ -17,6 +17,19 @@ Stack usage:
 - `falcon_rns_ntt` / `falcon_rns_intt`: `4,096 B` each (non-recursive).
 - `ntrusolve_rec`: recursion depth `logn + 1` (max `11` frames for Falcon-1024), `< 256 B` stack per frame (bigint limbs and descriptors live in caller scratch).
 
+## Signing Time Breakdown (`-O2`)
+
+Measured across batch signing (50 signatures each at `n = 8..64`, 10 each at `n = 512, 1024`):
+
+| Degree `n` | `expand_sk` (`complete_G` + Gram + `ffLDL` + norm) | `sign_expanded` (mean/sig) | Dynamic total (`expand + sign`) |
+|---:|---:|---:|---:|
+| 8 | `0.012 ms` | `0.008 ms` | `0.020 ms` |
+| 16 | `0.005 ms` | `0.014 ms` | `0.019 ms` |
+| 32 | `0.007 ms` | `0.022 ms` | `0.029 ms` |
+| 64 | `0.012 ms` | `0.039 ms` | `0.051 ms` |
+| 512 | `0.135 ms` | `0.285 ms` (~3,509 sig/s) | `0.420 ms` (~2,381 sig/s) |
+| 1024 | `0.270 ms` | `0.566 ms` (~1,767 sig/s) | `0.836 ms` (~1,196 sig/s) |
+
 ## Spec §4.4.3 Bit-Length Table Observation
 
 In `falcon.pdf` §4.4.3 (p. 59), the reported Falcon-1024 depth-10 `max f, g` mean is **`6307.52 ± 24.48`** bits, whereas twice the spec's own depth-9 value is `2 × 3138.35 = 6276.70` bits (~31 bits lower). Across 30 real Falcon-1024 keys generated in `tests/long_keygen_5c.c`, we measure:

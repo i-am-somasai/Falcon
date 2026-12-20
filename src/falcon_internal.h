@@ -5,18 +5,6 @@
 #include <string.h>
 
 /*
- * Non-optimizable secret buffer wipe.
- */
-static inline void falcon_secure_wipe(void *ptr, size_t len)
-{
-    volatile uint8_t *p = (volatile uint8_t *)ptr;
-    while (len > 0u) {
-        *p++ = 0u;
-        len--;
-    }
-}
-
-/*
  * Portable little-endian / big-endian integer helpers.
  */
 static inline uint32_t falcon_load32_le(const uint8_t *src)
@@ -125,11 +113,9 @@ void falcon_zq_ntt(uint16_t *a, unsigned logn);
 void falcon_zq_intt(uint16_t *a, unsigned logn);
 void falcon_zq_ntt_mul(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
 
-void falcon_zq_poly_add(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
 void falcon_zq_poly_sub(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
 void falcon_zq_poly_mul(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn, uint16_t *tmp);
 int falcon_zq_poly_div(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn, uint16_t *tmp);
-int falcon_zq_poly_inv(uint16_t *d, const uint16_t *a, unsigned logn, uint16_t *tmp);
 int falcon_zq_is_invertible(const int8_t *f, unsigned logn, uint16_t *tmp);
 
 /*
@@ -149,7 +135,6 @@ void falcon_fft_mul(double *a, const double *b, unsigned logn);
 void falcon_fft_mul_adj(double *a, const double *b, unsigned logn);
 void falcon_fft_mul_selfadj(double *a, const double *b, unsigned logn);
 void falcon_fft_mul_const(double *a, double x, unsigned logn);
-void falcon_fft_div(double *a, const double *b, unsigned logn);
 void falcon_fft_invnorm2(double *d, const double *a, const double *b, unsigned logn);
 void falcon_fft_add_mul_adj_self(double *d, const double *a, const double *b, unsigned logn);
 /* Expects self-adjoint G = [[g00, g01], [conj(g01), g11]]; writes L10 = conj(g01)/g00, D11 = g11 - |g01|^2/g00. */
@@ -159,7 +144,6 @@ void falcon_fft_ldl_mv(double *d11, double *l10, const double *g00,
 void falcon_fft_from_i8(double *d, const int8_t *src, unsigned logn);
 void falcon_fft_from_u16(double *d, const uint16_t *src, unsigned logn);
 void falcon_fft_round_to_i64(int64_t *dst, const double *src, unsigned logn);
-void falcon_fft_round_to_i16(int16_t *dst, const double *src, unsigned logn);
 
 /*
  * Discrete Gaussian samplers (Section 3.9.3, Algorithms 12-15, Tables 3.1-3.2).
@@ -203,7 +187,6 @@ void falcon_bi_from_i64(falcon_bi *a, int64_t v);
 int falcon_bi_copy(falcon_bi *dst, const falcon_bi *src);
 void falcon_bi_neg(falcon_bi *a);
 int falcon_bi_cmp_abs(const falcon_bi *a, const falcon_bi *b);
-int falcon_bi_cmp(const falcon_bi *a, const falcon_bi *b);
 size_t falcon_bi_bitlen(const falcon_bi *a);
 int falcon_bi_add(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b);
 int falcon_bi_sub(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b);

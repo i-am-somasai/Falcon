@@ -226,22 +226,6 @@ void falcon_fft_mul_const(double *a, double x, unsigned logn)
     }
 }
 
-void falcon_fft_div(double *a, const double *b, unsigned logn)
-{
-    size_t n = (size_t)1u << logn;
-    size_t hn = n >> 1u;
-    size_t i;
-    for (i = 0u; i < hn; i++) {
-        double a_re = a[i];
-        double a_im = a[i + hn];
-        double b_re = b[i];
-        double b_im = b[i + hn];
-        double inv = 1.0 / (b_re * b_re + b_im * b_im);
-        a[i] = (a_re * b_re + a_im * b_im) * inv;
-        a[i + hn] = (a_im * b_re - a_re * b_im) * inv;
-    }
-}
-
 void falcon_fft_invnorm2(double *d, const double *a, const double *b, unsigned logn)
 {
     size_t n = (size_t)1u << logn;
@@ -319,14 +303,5 @@ void falcon_fft_round_to_i64(int64_t *dst, const double *src, unsigned logn)
     size_t i;
     for (i = 0u; i < n; i++) {
         dst[i] = (int64_t)rint(src[i]);
-    }
-}
-
-void falcon_fft_round_to_i16(int16_t *dst, const double *src, unsigned logn)
-{
-    size_t n = (size_t)1u << logn;
-    size_t i;
-    for (i = 0u; i < n; i++) {
-        dst[i] = (int16_t)rint(src[i]);
     }
 }

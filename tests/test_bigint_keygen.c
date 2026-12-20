@@ -20,6 +20,17 @@ static int g_fail = 0;
     } \
 } while (0)
 
+static int falcon_bi_cmp(const falcon_bi *a, const falcon_bi *b)
+{
+    if (a->sign != b->sign) {
+        return (a->sign < b->sign) ? -1 : 1;
+    }
+    if (a->sign == 0) {
+        return 0;
+    }
+    return a->sign * falcon_bi_cmp_abs(a, b);
+}
+
 static void bi_load(falcon_bi *a, uint32_t *buf, size_t cap,
                     int8_t sign, const uint32_t *limbs, size_t len)
 {

@@ -132,15 +132,6 @@ void falcon_zq_ntt_mul(uint16_t *d, const uint16_t *a, const uint16_t *b, unsign
     }
 }
 
-void falcon_zq_poly_add(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn)
-{
-    size_t n = (size_t)1u << logn;
-    size_t i;
-    for (i = 0u; i < n; i++) {
-        d[i] = (uint16_t)falcon_mq_add(a[i], b[i]);
-    }
-}
-
 void falcon_zq_poly_sub(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn)
 {
     size_t n = (size_t)1u << logn;
@@ -182,25 +173,6 @@ int falcon_zq_poly_div(uint16_t *d, const uint16_t *a, const uint16_t *b,
     falcon_zq_ntt(d, logn);
     for (i = 0u; i < n; i++) {
         d[i] = (uint16_t)falcon_mq_mul(d[i], falcon_mq_inv(tb[i]));
-    }
-    falcon_zq_intt(d, logn);
-    return FALCON_OK;
-}
-
-int falcon_zq_poly_inv(uint16_t *d, const uint16_t *a, unsigned logn, uint16_t *tmp)
-{
-    size_t n = (size_t)1u << logn;
-    size_t i;
-
-    memcpy(tmp, a, n * sizeof(uint16_t));
-    falcon_zq_ntt(tmp, logn);
-    for (i = 0u; i < n; i++) {
-        if (tmp[i] == 0u) {
-            return FALCON_ERR_BADARG;
-        }
-    }
-    for (i = 0u; i < n; i++) {
-        d[i] = (uint16_t)falcon_mq_inv(tmp[i]);
     }
     falcon_zq_intt(d, logn);
     return FALCON_OK;

@@ -140,6 +140,8 @@ static void test_sign_verify_all_degrees(void)
         int nkeys = (p->logn <= 6u) ? 5 : 2;
         int nsigs = (p->logn <= 6u) ? 10 : 5;
         int k, s, ok = 0;
+        uint16_t h_prev[1024];
+        int has_prev = 0;
 
         for (k = 0; k < nkeys; k++) {
             uint8_t nonce1[FALCON_NONCE_LEN], nonce2[FALCON_NONCE_LEN];
@@ -160,6 +162,10 @@ static void test_sign_verify_all_degrees(void)
                 falcon_hash_to_point(c, nonce1, sizeof(nonce1),
                                      (const uint8_t *)msg, msg_len, p->logn);
                 if (falcon_verify_raw(c, s2, h, p->logn, p->bound, ztmp) != FALCON_OK) continue;
+                /* Confirm cross-key rejection when another key exists */
+                if (has_prev && memcmp(h, h_prev, n * sizeof(uint16_t)) != 0) {
+                    if (falcon_verify_raw(c, s2, h_prev, p->logn, p->bound, ztmp) == FALCON_OK) continue;
+                }
                 /* Confirm modified message fails verification */
                 falcon_hash_to_point(c2, nonce1, sizeof(nonce1),
                                      (const uint8_t *)"Tampered message", 16u, p->logn);
@@ -170,6 +176,8 @@ static void test_sign_verify_all_degrees(void)
                 s2[0] = (int16_t)(s2[0] - 1);
                 ok++;
             }
+            memcpy(h_prev, h, n * sizeof(uint16_t));
+            has_prev = 1;
 
             /* Same message signed twice produces different signatures (fresh nonce) */
             {

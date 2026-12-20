@@ -5,6 +5,8 @@
 #include "falcon_internal.h"
 #include "zq_tables.h"
 
+static void falcon_zq_poly_add(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn);
+
 static int g_pass = 0;
 static int g_fail = 0;
 
@@ -266,6 +268,31 @@ static void test_zq_poly_ops(void)
     }
     CHECK(bad_addsub == 0, "poly_add/poly_sub inverse for logn=1..10");
     CHECK(bad_mul == 0, "NTT mul == schoolbook negacyclic mul for logn=1..10");
+}
+
+static void falcon_zq_poly_add(uint16_t *d, const uint16_t *a, const uint16_t *b, unsigned logn)
+{
+    size_t n = (size_t)1u << logn;
+    size_t i;
+    for (i = 0u; i < n; i++) {
+        d[i] = (uint16_t)falcon_mq_add(a[i], b[i]);
+    }
+}
+
+static int falcon_zq_poly_inv(uint16_t *d, const uint16_t *a, unsigned logn, uint16_t *tmp)
+{
+    size_t n = (size_t)1u << logn;
+    size_t i;
+    memcpy(tmp, a, n * sizeof(uint16_t));
+    falcon_zq_ntt(tmp, logn);
+    for (i = 0u; i < n; i++) {
+        if (tmp[i] == 0u) return FALCON_ERR_BADARG;
+    }
+    for (i = 0u; i < n; i++) {
+        d[i] = (uint16_t)falcon_mq_inv(tmp[i]);
+    }
+    falcon_zq_intt(d, logn);
+    return FALCON_OK;
 }
 
 static void test_zq_poly_div_inv(void)
