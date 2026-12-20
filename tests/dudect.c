@@ -178,7 +178,8 @@ static int run_target(int tgt, uint64_t seed_init, size_t n_meas, double *out_ma
     double *x_in = NULL, *ccs_in = NULL;
     uint8_t *a_cmp = NULL, *b_cmp = NULL;
     static int8_t f_pool[2][512], g_pool[2][512], F_pool[2][512];
-    static uint8_t sk_pool[2][1281];
+    static int8_t fc[512], gc[512], Fc[512];
+    static uint8_t sk_pool[2][1281], sk_cur[1281];
     static int8_t df[512], dg[512], dF[512], dG[512];
     static uint16_t ztmp[5u * 512u];
     static uint64_t kg_sc[FALCON_KEYGEN_TMP_SIZE(9u) / 8u];
@@ -291,12 +292,18 @@ static int run_target(int tgt, uint64_t seed_init, size_t n_meas, double *out_ma
             t1 = tsc_end();
         } else if (tgt == TGT_SK_ENCODE) {
             uint8_t out[1281];
+            /* Copy into a single fixed-address buffer outside the timed region
+             * to avoid measuring cache-set aliasing between f_pool[0] and f_pool[1]. */
+            memcpy(fc, f_pool[c], sizeof(fc));
+            memcpy(gc, g_pool[c], sizeof(gc));
+            memcpy(Fc, F_pool[c], sizeof(Fc));
             t0 = tsc_start();
-            res = (uint64_t)falcon_sk_encode(out, sizeof(out), f_pool[c], g_pool[c], F_pool[c], 9u);
+            res = (uint64_t)falcon_sk_encode(out, sizeof(out), fc, gc, Fc, 9u);
             t1 = tsc_end();
         } else if (tgt == TGT_SK_DECODE) {
+            memcpy(sk_cur, sk_pool[c], sizeof(sk_cur));
             t0 = tsc_start();
-            res = (uint64_t)falcon_sk_decode(df, dg, dF, dG, 9u, sk_pool[c], 1281u, ztmp);
+            res = (uint64_t)falcon_sk_decode(df, dg, dF, dG, 9u, sk_cur, 1281u, ztmp);
             t1 = tsc_end();
         } else {
             double mu = x_in[i], sig = ccs_in[i];
