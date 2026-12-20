@@ -1,0 +1,16 @@
+# Test-only hook functions allowed by tools/audit.sh
+# These functions must still have full definitions and test coverage,
+# but do not require callers in production code.
+#
+# NIST KAT randombytes entry points (KAT harness only):
+falcon_drbg_init
+falcon_drbg_generate
+#
+# Sampler KAT test hooks (Table 3.2 and test-vector-sampler-*.txt):
+falcon_base_sampler_from_bytes
+falcon_ber_exp_with_fn
+falcon_sampler_z_with_fn
+#
+# NTRUSolve Stage 1 schoolbook bigint oracle hooks:
+falcon_bipoly_schoolbook_mul_mod_phi
+falcon_bipoly_schoolbook_field_norm

@@ -1,0 +1,102 @@
+#ifndef FALCON_INTERNAL_H
+#define FALCON_INTERNAL_H
+
+#include "falcon.h"
+#include <string.h>
+
+/*
+ * Portable little-endian / big-endian integer helpers.
+ */
+static inline uint32_t falcon_load32_le(const uint8_t *src)
+{
+    return ((uint32_t)src[0])
+        | ((uint32_t)src[1] << 8)
+        | ((uint32_t)src[2] << 16)
+        | ((uint32_t)src[3] << 24);
+}
+
+static inline void falcon_store32_le(uint8_t *dst, uint32_t v)
+{
+    dst[0] = (uint8_t)v;
+    dst[1] = (uint8_t)(v >> 8);
+    dst[2] = (uint8_t)(v >> 16);
+    dst[3] = (uint8_t)(v >> 24);
+}
+
+static inline uint32_t falcon_load32_be(const uint8_t *src)
+{
+    return ((uint32_t)src[0] << 24)
+        | ((uint32_t)src[1] << 16)
+        | ((uint32_t)src[2] << 8)
+        | ((uint32_t)src[3]);
+}
+
+static inline void falcon_store32_be(uint8_t *dst, uint32_t v)
+{
+    dst[0] = (uint8_t)(v >> 24);
+    dst[1] = (uint8_t)(v >> 16);
+    dst[2] = (uint8_t)(v >> 8);
+    dst[3] = (uint8_t)v;
+}
+
+static inline uint64_t falcon_load64_le(const uint8_t *src)
+{
+    return ((uint64_t)src[0])
+        | ((uint64_t)src[1] << 8)
+        | ((uint64_t)src[2] << 16)
+        | ((uint64_t)src[3] << 24)
+        | ((uint64_t)src[4] << 32)
+        | ((uint64_t)src[5] << 40)
+        | ((uint64_t)src[6] << 48)
+        | ((uint64_t)src[7] << 56);
+}
+
+static inline void falcon_store64_le(uint8_t *dst, uint64_t v)
+{
+    dst[0] = (uint8_t)v;
+    dst[1] = (uint8_t)(v >> 8);
+    dst[2] = (uint8_t)(v >> 16);
+    dst[3] = (uint8_t)(v >> 24);
+    dst[4] = (uint8_t)(v >> 32);
+    dst[5] = (uint8_t)(v >> 40);
+    dst[6] = (uint8_t)(v >> 48);
+    dst[7] = (uint8_t)(v >> 56);
+}
+
+/*
+ * SHAKE-256 internals (FIPS 202).
+ */
+void falcon_keccak_f1600(uint64_t state[25]);
+
+/*
+ * ChaCha20 8-way interleaved sampling PRNG (refs/falcon.py/rng.py, rng.c).
+ */
+typedef struct {
+    uint32_t s[12];
+    uint64_t ctr;
+    uint8_t buf[512];
+    size_t ptr;
+} falcon_prng;
+
+void falcon_prng_seed(falcon_prng *p, falcon_shake256_ctx *src);
+void falcon_prng_refill(falcon_prng *p);
+void falcon_prng_get_bytes(falcon_prng *p, uint8_t *dst, size_t len);
+uint8_t falcon_prng_get_u8(falcon_prng *p);
+uint64_t falcon_prng_get_u64(falcon_prng *p);
+void falcon_prng_wipe(falcon_prng *p);
+
+/*
+ * AES-256 CTR DRBG (NIST KAT randombytes only, matching katrng.c).
+ */
+typedef struct {
+    uint8_t key[32];
+    uint8_t v[16];
+    uint64_t reseed_counter;
+} falcon_ctr_drbg;
+
+void falcon_aes256_block_encrypt(const uint8_t key[32], const uint8_t in[16], uint8_t out[16]);
+void falcon_drbg_update(falcon_ctr_drbg *ctx, const uint8_t *provided_data);
+void falcon_drbg_init(falcon_ctr_drbg *ctx, const uint8_t entropy[48], const uint8_t *pers);
+int falcon_drbg_generate(falcon_ctr_drbg *ctx, uint8_t *out, size_t outlen);
+
+#endif /* FALCON_INTERNAL_H */

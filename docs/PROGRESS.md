@@ -1,0 +1,55 @@
+# Falcon Implementation Progress
+
+Last updated: 2026-12-20 (Phase 1 complete — awaiting review before Phase 2)
+
+## Phase Status
+
+| Phase | Description | Status | Audit | Notes |
+|---|---|---|---|---|
+| 0 | Download spec, extract text, `SPEC_NOTES.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md` | **DONE (approved)** | N/A (no C code yet) | Revised per Q1–Q5 & empirical `BaseSampler`/keygen checks |
+| 1 | `shake256` + `prng` + `aes256_ctr_drbg` + `tools/audit.sh` | **DONE (awaiting review)** | **PASS (100.00% cov)** | 44/44 tests pass (normal & ASan+UBSan) |
+| 2 | `zq` + NTT | Ready — awaiting go-ahead | — | — |
+| 3 | `fft` | Pending | — | — |
+| 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | Pending | — | — |
+| 5 | `bigint` (schoolbook oracle + RNS/NTT + binary GCD) + `keygen` | Pending | — | — |
+| 6 | `ffldl` tree | Pending | — | — |
+| 7 | `ffsampling` + `sign` | Pending | — | — |
+| 8 | `verify` + `codec` | Pending | — | — |
+| 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
+| 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
+| 11 | Final spec-by-spec audit + `README.md` + `DESIGN.md` | Pending | — | — |
+
+## Approved Decisions
+
+- **Q1:** Reduced degrees (`n = 8..256`) gated by compile-time `FALCON_TEST_PARAMS` (off by default).
+- **Q2:** `ffLDL` leaves store `σ / √d` per Algorithm 4; conversion isolated inside `falcon_sampler_z`.
+- **Q3:** Single `falcon_base_sampler_core(uint64_t lo, uint8_t hi)` + LE PRNG wrapper `falcon_base_sampler` + BE test hook `falcon_base_sampler_from_bytes`. Empirically verified against `refs/falcon.py/samplerz.py` and Table 3.2: all 8 tested vectors (including 2-byte `BerExp` vector 9) pass 100% BE (`0x0FC5442FF043D66E91` → `z_0 = 3` BE vs `1` LE) and fail 6/8 LE.
+- **Q4:** Single bigint design (fixed-cap sign-magnitude base-`2^31` `falcon_bi`, per-depth buffers, no heap). Two stages: Stage 1 schoolbook oracle (`tools/test_hooks.txt`), Stage 2 RNS/NTT cross-checked against Stage 1. Spec's binary GCD for base case (`bi_divmod` dropped).
+- **Q5:** `dudect` threshold `|t| < 4.5`, `≥ 1M` traces, pinned core, repeated runs, outside `make audit`. Strict on `BaseSampler`/`ApproxExp`; `SamplerZ` informational.
+- **Inventory & Audit Rule 2:** Dropped `drbg_reseed`, `sign_dyn_raw`, and `bi_divmod`. Created `tools/test_hooks.txt` listing the 5 test-only hooks.
+- **Keygen & Sign guards:** Added cheap integer check `‖(g, -f)‖^2 ≤ 16822` before FFT GS norm check; reject (resample) candidate `s_1`/`s_2` with `|s_i| > 2047` before narrowing to `int16_t`.
+- **Phase 9 scope:** `refs/falcon-impl/keygen.c` samples `f, g` using `gauss_1024_12289[]` (27-entry 63-bit CDF table, `poly_small_mkgauss`) rather than eq. (3.29), so byte-exact keygen is out of scope. Required: verify all KAT signatures, recompute `pk` and `G` from every KAT `sk`, bidirectional interop with `refs/falcon-impl`. Byte-exact signing is best-effort.
+
+## Spec Discrepancies & Issues Tracked
+
+1. `ApproxExp` (Alg. 13, p. 42): typos `1 = 1..12` and `C[u]` mean `i = 1..12` and `C[i]`.
+2. `BerExp` (Alg. 14, p. 43): comment says `x = 2^s · r`; actual decomposition is `x = s · ln(2) + r`.
+3. `Decompress` (Alg. 18, p. 48): `Require:` / `Ensure:` headers swapped.
+4. `NTRUSolve` (Alg. 6, p. 35): line 10 omits explicit `⊥` propagation from recursive call.
+5. `mq_montymul` (§4.2.2, p. 56): prose writes `1/q mod 2^16`, code formula requires `-q^{-1} mod 2^16 = 12287`.
+6. eq. (2.6) writes `0.262 · B`, while `parameters.py` and Table 3.3 use `0.265 · B`.
+7. `BaseSampler` byte order: Table 3.2 prints 9-byte `u` big-endian; `refs/falcon-impl/sign.c` draws LE.
+8. `refs/falcon-impl/keygen.c` samples `f, g` via `gauss_1024_12289[]` CDF table rather than eq. (3.29).
+9. `refs/falcon-impl/rng.c:369` omits `+ p->ptr` in `prng_get_bytes` (unused by ref signer); our implementation indexes properly.
+
+## Next Step
+
+Waiting for user review of **Phase 1** and go-ahead for **Phase 2 (`zq` + NTT)**.
+
+## Phase 1 Log
+- Implemented `include/falcon.h`, `src/falcon_internal.h`, `src/shake256.c`, `src/prng.c`, `src/aes256_ctr_drbg.c`, `Makefile`, `tools/audit.sh`, `.gitignore`.
+- Wrote `tests/test_shake_prng_drbg.c` first using authoritative vectors from Python `hashlib.shake_256` (FIPS 202), `refs/falcon.py/rng.py`, FIPS 197 Appendix C.3, and `refs/falcon-round3/KAT/falcon512-KAT.rsp`.
+- `make test`: 44 passed, 0 failed.
+- `make san` (ASan + UBSan): 44 passed, 0 failed.
+- `make audit`: PASS — 279/279 lines (100.00%), 0 uncovered functions, 18/18 declared functions defined, 0 forbidden tokens, 0 skipped tests.
+- Pending higher-layer `src/` callers (currently called in `tests/`): `falcon_prng_seed`, `falcon_prng_get_bytes`, `falcon_prng_get_u8`, `falcon_prng_get_u64`, `falcon_prng_wipe` (will be called by Phases 4–7).

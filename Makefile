@@ -1,0 +1,62 @@
+CC       := gcc
+CFLAGS   := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc
+SANFLAGS := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc
+COVFLAGS := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O0 -g --coverage -Iinclude -Isrc
+LDFLAGS  := -lm
+
+SRC := $(sort $(wildcard src/*.c))
+TESTS := $(sort $(wildcard tests/test_*.c))
+
+BUILD_DIR := build
+TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%,$(TESTS))
+SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
+COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
+
+.PHONY: all test san cov-run audit clean
+
+all: $(TEST_BINS)
+
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
+
+$(BUILD_DIR)/cov:
+	@mkdir -p $(BUILD_DIR)/cov
+
+$(BUILD_DIR)/%: tests/%.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $< $(SRC) $(LDFLAGS) -o $@
+
+$(BUILD_DIR)/%_san: tests/%.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(SANFLAGS) $< $(SRC) $(LDFLAGS) -o $@
+
+test: $(TEST_BINS)
+	@for bin in $(TEST_BINS); do \
+		echo "--- Running $$bin ---"; \
+		./$$bin || exit 1; \
+	done
+
+san: $(SAN_BINS)
+	@for bin in $(SAN_BINS); do \
+		echo "--- Running $$bin (ASan+UBSan) ---"; \
+		./$$bin || exit 1; \
+	done
+
+cov-run: | $(BUILD_DIR)/cov
+	@set -e; \
+	objs=""; \
+	for s in $(SRC); do \
+		base=$$(basename $$s); \
+		$(CC) $(COVFLAGS) -c $$s -o $(BUILD_DIR)/cov/$$base.o; \
+		objs="$$objs $(BUILD_DIR)/cov/$$base.o"; \
+	done; \
+	for t in $(TESTS); do \
+		tbase=$$(basename $$t .c); \
+		$(CC) $(COVFLAGS) $$t $$objs $(LDFLAGS) -o $(BUILD_DIR)/cov/$$tbase; \
+		./$(BUILD_DIR)/cov/$$tbase; \
+	done
+
+audit:
+	@chmod +x tools/audit.sh
+	@./tools/audit.sh
+
+clean:
+	rm -rf $(BUILD_DIR) *.gcov
