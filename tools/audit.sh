@@ -84,7 +84,7 @@ if [ "$MISSING" -eq 0 ]; then
 fi
 
 echo "=== [4/5] Caller check (production callers vs test hooks / pending higher layers) ==="
-UNREF_MODE="${AUDIT_STRICT_CALLERS:-0}"
+UNREF_MODE="${AUDIT_STRICT_CALLERS:-1}"
 python3 - "$UNREF_MODE" <<'PY'
 import glob, re, sys
 

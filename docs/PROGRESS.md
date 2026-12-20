@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (Phase 7 complete — awaiting review before Phase 8)
+Last updated: 2026-12-20 (Phase 8 complete — awaiting review before Phase 9)
 
 ## Phase Status
 
@@ -15,8 +15,8 @@ Last updated: 2026-12-20 (Phase 7 complete — awaiting review before Phase 8)
 | 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (approved + addendum `3d777d7`)** | **PASS (99.27% cov)** | `logn=7..10` oracle, `sample_fg` stats, `test-long` split |
 | 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
 | 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
-| 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (awaiting review)** | **PASS (99.52% cov)** | 2,082/2,082 tests; `falcon.py` exact `z0,z1` & 5/5 sig interop |
-| 8 | `verify` + `codec` + public API | Pending | — | Waiting on Phase 7 approval (`AUDIT_STRICT_CALLERS=1` due here) |
+| 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (approved + cleanup `14384c2`)** | **PASS (99.51% cov)** | 220/220 `falcon.py` sigs; cross-key reject; 5 unused removed |
+| 8 | `verify` + `codec` + public API | **DONE (awaiting review)** | **PASS (99.16% cov, strict)** | 200/200 KATs verified; `AUDIT_STRICT_CALLERS=1` enabled |
 | 9 | KAT harness + reference interop | Pending | — | Byte-exact keygen out of scope; sign best-effort |
 | 10 | Benchmarks + `dudect` + fuzzing (≥10M execs) | Pending | — | `dudect` outside `make audit`, pinned core |
 | 11 | Final spec-by-spec audit + `README.md` + `DESIGN.md` | Pending | — | — |
@@ -45,11 +45,19 @@ Last updated: 2026-12-20 (Phase 7 complete — awaiting review before Phase 8)
 9. `refs/falcon-impl/rng.c:369` omits `+ p->ptr` in `prng_get_bytes` (unused by ref signer); our implementation indexes properly.
 
 ## Audit Enforcement Milestones
-- `AUDIT_STRICT_CALLERS=1` **must** be enabled by the end of **Phase 8** (when `verify`/`codec`/`falcon.c` add the final production callers; at the end of Phase 7, only functions called by `verify`/`codec`/`falcon.c` may remain pending) and in the **Phase 11 final audit**.
+- `AUDIT_STRICT_CALLERS=1` **enabled and passing** at the end of **Phase 8** (129/129 declared functions defined, zero pending callers, 7 justified entries in `tools/test_hooks.txt`). Must also pass in the **Phase 11 final audit**.
 
 ## Next Step
 
-Waiting for user review of **Phase 7 (`ffsampling` + `sign`)** and go-ahead for **Phase 8 (`verify` + `codec` + `falcon.c`, enabling `AUDIT_STRICT_CALLERS=1`)**.
+Waiting for user review of **Phase 8 (`verify` + `codec` + public API)** and go-ahead for **Phase 9 (KAT harness & reference interop)**.
+
+## Phase 8 Log
+- Implemented `src/codec.c`: public key (`0x00+logn`, 14-bit BE `h_i < q`, `897/1793 B`), secret key (`0x50+logn`, trimmed `f,g` + 8-bit `F`, forbids `-2^(b-1)` and `-128`, recomputes `G` and checks `f` invertible, `1281/2305 B`), Alg. 17/18 compressed signatures (`0x30+logn`, `666/1280 B`), optional `cc=10` uncompressed 12-bit signed signatures (`0x50+logn`, forbids `-2048`, `809/1577 B`), and NIST signed-message framing (`esig_len` BE + 40 B nonce + `msg` + `0x20+logn` + minimal Golomb-Rice `s2`).
+- Implemented `src/falcon.c` & updated `include/falcon.h`: `falcon_get_params` (`FALCON_TEST_PARAMS` off by default; verified clean build with `-DFALCON_TEST_PARAMS`), `falcon_keygen`, `falcon_pk_from_sk`, `falcon_expand_sk`, `falcon_sign`, `falcon_sign_expanded_api`, `falcon_verify`, `falcon_nist_sign`, `falcon_nist_open` (zero heap allocation, caller-provided scratch buffers, `falcon_memzero` on secret buffers).
+- Updated `tools/test_hooks.txt` (7 entries total, each with one-line justification; added `falcon_uncomp_encode` and `falcon_sig_encode_uncomp`).
+- Wrote `tests/test_codec_api.c` (138/138 passed): size/param checks, pk/sk/comp/uncomp/NIST round-trips, named malformed-input suite (wrong header, wrong logn, truncation, trailing bytes, nonzero padding byte, true partial-byte padding bit, negative zero, unary run past end, `|s_i| > 2047`, uncompressed `-2048`, `h_i >= q`, forbidden sk minima `-32` in `f`/`g` and `-128` in `F`, non-invertible `f`, bad `esig_len`/header/body, NULL/bad-header/tiny-scratch API errors), end-to-end public API at 512/1024, and full Round-3 KAT verification (**100/100** `falcon512-KAT.rsp` + **100/100** `falcon1024-KAT.rsp` — pk recomputed from sk, G recomputed, sm opened, 1-bit tamper rejected).
+- `make test` & `make san` (ASan+UBSan): **2,706/2,706 passed**.
+- `AUDIT_STRICT_CALLERS=1 make audit-fast`: **PASS** — **2356/2376 (99.16%)** (`codec.c` 97.14%, `falcon.c` 99.09%, 10/14 files at 100.00%, zero 0% functions), 129/129 defined, 0 forbidden tokens, 0 skipped tests, 0 pending callers.
 
 ## Phase 7 Log
 - Added `tools/gen_sign_oracle.py` generating `tests/sign_oracle_vectors.h` (`HashToPoint` for `n=8,16,64,512,1024`; `ffSampling` exact `z0,z1` at `n=8,16,64` driven by identical SHAKE256→ChaCha20 byte stream) and `tools/verify_with_falcon_py.py`.

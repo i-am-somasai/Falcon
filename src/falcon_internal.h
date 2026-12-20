@@ -306,4 +306,37 @@ int falcon_sign_dyn(int16_t *s2_out, uint8_t *nonce_out,
 int falcon_verify_raw(const uint16_t *c, const int16_t *s2, const uint16_t *h,
                       unsigned logn, uint64_t sqnorm_bound, uint16_t *tmp);
 
+/*
+ * Canonical encodings (Algorithms 17-18, Section 3.11, pp. 46-50).
+ */
+int falcon_pk_encode(uint8_t *dst, size_t dst_len, const uint16_t *h, unsigned logn);
+int falcon_pk_decode(uint16_t *h, unsigned logn, const uint8_t *src, size_t src_len);
+int falcon_sk_encode(uint8_t *dst, size_t dst_len,
+                     const int8_t *f, const int8_t *g, const int8_t *F,
+                     unsigned logn);
+int falcon_sk_decode(int8_t *f, int8_t *g, int8_t *F, int8_t *G,
+                     unsigned logn, const uint8_t *src, size_t src_len,
+                     uint16_t *ztmp);
+size_t falcon_comp_encode(uint8_t *dst, size_t dst_len,
+                          const int16_t *s, unsigned logn, int pad_full);
+int falcon_comp_decode(int16_t *s, unsigned logn,
+                       const uint8_t *src, size_t src_len, int require_minimal);
+int falcon_uncomp_encode(uint8_t *dst, size_t dst_len,
+                         const int16_t *s, unsigned logn);
+int falcon_uncomp_decode(int16_t *s, unsigned logn,
+                         const uint8_t *src, size_t src_len);
+int falcon_sig_encode_comp(uint8_t *dst, size_t dst_len,
+                           const uint8_t *nonce, const int16_t *s2, unsigned logn);
+int falcon_sig_encode_uncomp(uint8_t *dst, size_t dst_len,
+                             const uint8_t *nonce, const int16_t *s2, unsigned logn);
+int falcon_sig_decode(uint8_t *nonce, int16_t *s2, unsigned logn,
+                      const uint8_t *src, size_t src_len, size_t fixed_sig_len);
+int falcon_nist_pack(uint8_t *sm, size_t *sm_len,
+                     const uint8_t *nonce, const uint8_t *msg, size_t msg_len,
+                     const int16_t *s2, unsigned logn, size_t max_esig_len);
+int falcon_nist_unpack(uint8_t *nonce, int16_t *s2,
+                       const uint8_t **msg_out, size_t *msg_len_out,
+                       const uint8_t *sm, size_t sm_len,
+                       unsigned logn, size_t max_esig_len);
+
 #endif /* FALCON_INTERNAL_H */

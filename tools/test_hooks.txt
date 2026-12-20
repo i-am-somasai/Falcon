@@ -6,3 +6,5 @@ falcon_drbg_generate                    # KAT harness only: generates NIST rando
 falcon_base_sampler_from_bytes          # Table 3.2 / sampler test vectors: BE 9-byte wrapper around falcon_base_sampler_core
 falcon_ber_exp_with_fn                  # Table 3.2 / sampler test vectors: injects deterministic byte stream into BerExp
 falcon_sampler_z_with_fn                # Table 3.2 / sampler test vectors: injects deterministic byte stream into SamplerZ
+falcon_uncomp_encode                    # Optional cc=10 uncompressed 12-bit encoder exercised in round-trip tests (decoder is called in falcon_sig_decode)
+falcon_sig_encode_uncomp                # Optional cc=10 uncompressed detached signature encoder exercised in round-trip tests (decoder is called in falcon_sig_decode)
