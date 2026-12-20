@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+
+jobs:
+  build-test-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make python3 curl unzip
+
+      - name: Fetch and verify Falcon reference sources
+        run: |
+          chmod +x tools/fetch_refs.sh
+          ./tools/fetch_refs.sh
+
+      - name: Run unit tests
+        run: make test
+
+      - name: Run ASan and UBSan tests
+        run: make san
+
+      - name: Run repository audit
+        run: make audit
