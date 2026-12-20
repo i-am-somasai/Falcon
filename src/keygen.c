@@ -185,6 +185,8 @@ static size_t poly_max_bitlen(const falcon_bi *p, size_t n)
  * (Section 4.4.3, pp. 60-61).
  * ftmp must hold at least 6 * n doubles.
  */
+#define FALCON_REDUCE_MAX_ITERS 512
+
 int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
                          const falcon_bi *f, const falcon_bi *g,
                          unsigned logn, double *ftmp,
@@ -207,7 +209,7 @@ int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
     falcon_bi_init(&kf, bs, lcap);
     falcon_bi_init(&prod, bs + lcap, lcap);
 
-    for (iter = 0; iter < 512; iter++) {
+    for (iter = 0; iter < FALCON_REDUCE_MAX_ITERS; iter++) {
         size_t b_fg = poly_max_bitlen(f, n);
         size_t b_g = poly_max_bitlen(g, n);
         size_t b_F = poly_max_bitlen(F, n);
@@ -306,6 +308,9 @@ int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
                 break;
             }
         }
+    }
+    if (iter == FALCON_REDUCE_MAX_ITERS) {
+        return FALCON_ERR_INTERNAL;
     }
     return FALCON_OK;
 }

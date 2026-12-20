@@ -726,6 +726,41 @@ static void test_bi_capacity_and_edges(void)
                   "reduce exits cleanly on non-decreasing/zero k");
         }
 
+        /* reduce hard iteration cap (512 iters) returns FALCON_ERR_INTERNAL cleanly */
+        {
+            static uint32_t Fl_big[2][580], Gl_big[2][580], p_big[1160];
+            uint32_t fl1[2][1] = { { 3u }, { 0u } }, gl1[2][1] = { { 0u }, { 0u } };
+            falcon_bi f2b[2], g2b[2], F2b[2], G2b[2];
+            memset(Fl_big, 0, sizeof(Fl_big));
+            memset(Gl_big, 0, sizeof(Gl_big));
+            Fl_big[0][560] = 1u; /* 2^(560*31) = 2^17360 -> ~560 steps of 31 bits > 512 */
+            for (i = 0u; i < 2u; i++) {
+                falcon_bi_init(&f2b[i], fl1[i], 1u);
+                falcon_bi_init(&g2b[i], gl1[i], 1u);
+                falcon_bi_init(&F2b[i], Fl_big[i], 580u);
+                falcon_bi_init(&G2b[i], Gl_big[i], 580u);
+            }
+            f2b[0].len = 1u; f2b[0].sign = 1;
+            F2b[0].len = 561u; F2b[0].sign = 1;
+            CHECK(falcon_keygen_reduce(F2b, G2b, f2b, g2b, 1u, ftmp, p_big, 1160u) == FALCON_ERR_INTERNAL,
+                  "reduce hard iteration cap (512) returns ERR_INTERNAL");
+        }
+
+        /* reduce equal-bitlen step: F,G shrinks in norm without dropping bitlen */
+        {
+            int64_t fs2[2] = { 23, 22 }, gs2[2] = { 24, 3 };
+            int64_t Fs2[2] = { -193, 118 }, Gs2[2] = { 170, -146 };
+            for (i = 0u; i < 2u; i++) {
+                falcon_bi_from_i64(&bf[i], fs2[i]);
+                falcon_bi_from_i64(&bg[i], gs2[i]);
+                falcon_bi_from_i64(&bF[i], Fs2[i]);
+                falcon_bi_from_i64(&bG[i], Gs2[i]);
+            }
+            CHECK(falcon_keygen_reduce(bF, bG, bf, bg, 1u, ftmp, pool, 64u) == FALCON_OK &&
+                  bF[0].len == 1u && bF[0].limbs[0] == 172u && bF[0].sign == -1,
+                  "reduce handles equal-bitlen step cleanly");
+        }
+
         /* ntrusolve logn=0 gcd != 1, even input, and tiny scratch for logn=0 */
         {
             int8_t f1[1] = { 3 }, g1[1] = { 9 }, f2[1] = { 2 }, g2[1] = { 1 }, F1[1], G1[1];

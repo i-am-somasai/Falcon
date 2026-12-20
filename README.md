@@ -11,6 +11,12 @@ This project is being built with AI assistance and human review, following the o
 - [docs/SPEC_NOTES.md](docs/SPEC_NOTES.md) — Detailed notes on all numbered algorithms, tables, encodings, formulas, and observed spec discrepancies.
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Architecture, data representations, function inventory, spec traceability matrix, and error analysis.
 - [docs/PROGRESS.md](docs/PROGRESS.md) — Phase-by-phase status, approved design decisions, and audit results.
+- [docs/DESIGN.md](docs/DESIGN.md) — Design notes, measured limits (keygen scratch & timing), and spec observations.
+
+## Known Limits (Key Generation)
+
+- Caller-provided scratch buffer (`FALCON_KEYGEN_SCRATCH_SIZE(logn)`, zero heap): **1.0 MiB** for Falcon-512 (measured HWM ~43.1%) and **1.5 MiB** for Falcon-1024 (measured HWM ~50.3%).
+- Portable eq. (3.29) keygen speed (`-O2`): **~135 ms/key** for Falcon-512 and **~373 ms/key** for Falcon-1024 (see [docs/DESIGN.md](docs/DESIGN.md) for breakdown vs reference C).
 
 ## Prerequisites
 
@@ -31,10 +37,16 @@ The `refs/` directory is excluded from version control via `.gitignore`.
 
 ## Building, Testing, and Auditing
 
-Run the unit test suite (`-std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2`):
+Run the fast unit test suite (`-std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2`):
 
 ```bash
 make test
+```
+
+Run the extended keygen tests (including Falcon-512/1024 statistics and filter pass rates):
+
+```bash
+make test-long
 ```
 
 Run the test suite under AddressSanitizer and UndefinedBehaviorSanitizer:

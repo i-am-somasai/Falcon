@@ -244,20 +244,21 @@ int falcon_rns_crt_to_bi(falcon_bi *dst, const uint32_t *residues, size_t k,
         d[i] = (uint32_t)(((uint64_t)diff * (uint64_t)inv_p[i]) % (uint64_t)pi);
     }
 
-    /* Horner accumulation: x = d[0] + p_0*(d[1] + p_1*(...)) */
+    /*
+     * Horner accumulation: x = d[0] + p_0*(d[1] + p_1*(...)).
+     * Invariant: 0 <= x < M = prod_{i<k} p_i < (2^31)^k, and 0 <= 2*x < 2^(31k+1).
+     * Since mcap = k + 2 allocates 31*(k+2) bits, none of the internal
+     * operations on x, M, or twice can exceed mcap.
+     */
     falcon_bi_zero(&x);
     for (i = k; i > 0u; i--) {
         uint32_t pi = FALCON_RNS_PRIMES[i - 1u].p;
-        if (falcon_bi_mul_small(&x, &x, pi) != FALCON_OK) {
-            return FALCON_ERR_SIZE;
-        }
+        (void)falcon_bi_mul_small(&x, &x, pi);
         if (d[i - 1u] != 0u) {
             dj_limb = d[i - 1u];
             dj.len = 1u;
             dj.sign = 1;
-            if (falcon_bi_add(&x, &x, &dj) != FALCON_OK) {
-                return FALCON_ERR_SIZE;
-            }
+            (void)falcon_bi_add(&x, &x, &dj);
         }
     }
 
@@ -269,17 +270,11 @@ int falcon_rns_crt_to_bi(falcon_bi *dst, const uint32_t *residues, size_t k,
     /* Center into (-M/2, M/2]: if 2*x > M, replace x with x - M. */
     falcon_bi_from_i64(&M, 1);
     for (i = 0u; i < k; i++) {
-        if (falcon_bi_mul_small(&M, &M, FALCON_RNS_PRIMES[i].p) != FALCON_OK) {
-            return FALCON_ERR_SIZE;
-        }
+        (void)falcon_bi_mul_small(&M, &M, FALCON_RNS_PRIMES[i].p);
     }
-    if (falcon_bi_lshift(&twice, &x, 1u) != FALCON_OK) {
-        return FALCON_ERR_SIZE;
-    }
+    (void)falcon_bi_lshift(&twice, &x, 1u);
     if (falcon_bi_cmp_abs(&twice, &M) > 0) {
-        if (falcon_bi_sub(&x, &x, &M) != FALCON_OK) {
-            return FALCON_ERR_SIZE;
-        }
+        (void)falcon_bi_sub(&x, &x, &M);
     }
     return falcon_bi_copy(dst, &x);
 }

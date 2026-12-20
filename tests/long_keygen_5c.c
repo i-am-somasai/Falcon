@@ -60,6 +60,162 @@ static size_t bipoly_max_bits_arr(const falcon_bi *p, size_t n)
     return m;
 }
 
+static void test_filter_pass_rates(unsigned logn, unsigned long attempts, falcon_prng *rng)
+{
+    size_t n = (size_t)1u << logn;
+    unsigned long p_fglim = 0ul, p_res = 0ul, p_inv = 0ul, p_sqn = 0ul, p_gs = 0ul;
+    unsigned long i;
+
+    for (i = 0ul; i < attempts; i++) {
+        int8_t f[1024], g[1024];
+        uint16_t ztmp[3u * 1024u];
+        double ftmp[3u * 1024u];
+
+        falcon_keygen_sample_fg(rng, f, g, logn);
+        if (!falcon_keygen_check_fg_limit(f, g, logn)) continue;
+        p_fglim++;
+        if (!falcon_keygen_check_res_odd(f, g, logn)) continue;
+        p_res++;
+        if (!falcon_zq_is_invertible(f, logn, ztmp)) continue;
+        p_inv++;
+        if (!falcon_keygen_check_fg_sqnorm(f, g, logn)) continue;
+        p_sqn++;
+        if (!falcon_keygen_check_gs_norm(f, g, logn, ftmp)) continue;
+        p_gs++;
+    }
+    printf("\n=== Filter-only pass rates: Falcon-%u (%lu attempts, no NTRUSolve) ===\n",
+           (unsigned)n, attempts);
+    printf("  fg_limit     : %5lu / %lu (%.2f%%)\n", p_fglim, attempts, 100.0 * (double)p_fglim / (double)attempts);
+    printf("  res_odd      : %5lu / %lu (%.2f%% of prior)\n", p_res, p_fglim, p_fglim ? 100.0 * (double)p_res / (double)p_fglim : 0.0);
+    printf("  invertible   : %5lu / %lu (%.2f%% of prior)\n", p_inv, p_res, p_res ? 100.0 * (double)p_inv / (double)p_res : 0.0);
+    printf("  fg_sqnorm    : %5lu / %lu (%.2f%% of prior)\n", p_sqn, p_inv, p_inv ? 100.0 * (double)p_sqn / (double)p_inv : 0.0);
+    printf("  gs_norm      : %5lu / %lu (%.2f%% of prior)\n", p_gs, p_sqn, p_sqn ? 100.0 * (double)p_gs / (double)p_sqn : 0.0);
+    printf("  combined pass: %5lu / %lu (%.2f%%)\n", p_gs, attempts, 100.0 * (double)p_gs / (double)attempts);
+    CHECK(p_gs > 0ul, "filter-only run yields passing candidates");
+}
+
+static void test_sample_fg_stats_high(falcon_prng *rng)
+{
+    unsigned logn;
+    printf("\n=== sample_fg std/mean check at n=512, 1024 (4 SE thresholds) ===\n");
+    for (logn = 9u; logn <= 10u; logn++) {
+        size_t n = (size_t)1u << logn;
+        double sigma_fg = 1.17 * sqrt((double)FALCON_Q / (2.0 * (double)n));
+        int trials = 200;
+        size_t total = (size_t)trials * n;
+        double sum_f = 0.0, sum_g = 0.0, sq_f = 0.0, sq_g = 0.0;
+        double mean_f, mean_g, std_f, std_g, se_std_tol, se_mean_tol;
+        int t;
+
+        for (t = 0; t < trials; t++) {
+            int8_t f[1024], g[1024];
+            size_t i;
+            falcon_keygen_sample_fg(rng, f, g, logn);
+            for (i = 0u; i < n; i++) {
+                sum_f += (double)f[i];
+                sum_g += (double)g[i];
+                sq_f += (double)f[i] * (double)f[i];
+                sq_g += (double)g[i] * (double)g[i];
+            }
+        }
+        mean_f = sum_f / (double)total;
+        mean_g = sum_g / (double)total;
+        std_f = sqrt(sq_f / (double)total - mean_f * mean_f);
+        std_g = sqrt(sq_g / (double)total - mean_g * mean_g);
+        se_std_tol = 4.0 * sigma_fg / sqrt(2.0 * (double)total);
+        se_mean_tol = 4.0 * sigma_fg / sqrt((double)total);
+        printf("  n=%4u (N=%6u): sigma=%.4f std=(%.4f, %.4f) +/- %.4f | mean=(%.4f, %.4f) +/- %.4f\n",
+               (unsigned)n, (unsigned)total, sigma_fg, std_f, std_g, se_std_tol,
+               mean_f, mean_g, se_mean_tol);
+        CHECK(fabs(std_f - sigma_fg) <= se_std_tol &&
+              fabs(std_g - sigma_fg) <= se_std_tol &&
+              fabs(mean_f) <= se_mean_tol &&
+              fabs(mean_g) <= se_mean_tol,
+              "sample_fg n=512/1024 within 4 SE of sigma_fg");
+    }
+}
+
+static size_t count_equal_bitlen_steps(falcon_bi *F, falcon_bi *G,
+                                       const falcon_bi *f, const falcon_bi *g,
+                                       unsigned logn, double *ftmp,
+                                       uint32_t *bs, size_t bs_cap)
+{
+    /* Mirrors falcon_keygen_reduce for observation only, counting new_max == max_FG steps. */
+    size_t n = (size_t)1u << logn;
+    double *ff = ftmp, *gg = ff + n, *FF = gg + n, *GG = FF + n, *invn = GG + n, *kr = invn + n;
+    size_t lcap = F[0].cap, eq_steps = 0u;
+    falcon_bi kf, prod;
+    int iter;
+
+    falcon_bi_init(&kf, bs, lcap);
+    falcon_bi_init(&prod, bs + lcap, lcap);
+    for (iter = 0; iter < 512; iter++) {
+        size_t b_fg = bipoly_max_bits_arr(f, n);
+        size_t b_g = bipoly_max_bits_arr(g, n);
+        size_t b_F = bipoly_max_bits_arr(F, n);
+        size_t b_G = bipoly_max_bits_arr(G, n);
+        size_t max_fg = (b_fg > b_g) ? b_fg : b_g;
+        size_t max_FG = (b_F > b_G) ? b_F : b_G;
+        int e_fg = (int)max_fg, e_FG = (int)max_FG, shift = 0, nonzero = 0;
+        size_t i;
+        if (max_FG + 2u < max_fg) break;
+        if (e_FG > e_fg + 30) shift = e_FG - e_fg - 30;
+        for (i = 0u; i < n; i++) {
+            int ef = 0, eg = 0, eF = 0, eG = 0;
+            double df = falcon_bi_to_double(&f[i], &ef);
+            double dg = falcon_bi_to_double(&g[i], &eg);
+            double dF = falcon_bi_to_double(&F[i], &eF);
+            double dG = falcon_bi_to_double(&G[i], &eG);
+            ff[i] = ldexp(df, ef - e_fg);
+            gg[i] = ldexp(dg, eg - e_fg);
+            FF[i] = ldexp(dF, eF - (e_fg + shift));
+            GG[i] = ldexp(dG, eG - (e_fg + shift));
+        }
+        falcon_fft(ff, logn); falcon_fft(gg, logn);
+        falcon_fft(FF, logn); falcon_fft(GG, logn);
+        falcon_fft_invnorm2(invn, ff, gg, logn);
+        falcon_fft_mul_adj(FF, ff, logn);
+        falcon_fft_mul_adj(GG, gg, logn);
+        memcpy(kr, FF, n * sizeof(double));
+        falcon_fft_add(kr, GG, logn);
+        falcon_fft_mul_selfadj(kr, invn, logn);
+        falcon_ifft(kr, logn);
+        for (i = 0u; i < n; i++) {
+            double kv = rint(kr[i]);
+            size_t j;
+            if (kv == 0.0 || !isfinite(kv) || kv > 1e15 || kv < -1e15) continue;
+            nonzero = 1;
+            falcon_bi_from_i64(&kf, (int64_t)kv);
+            if (shift > 0 && falcon_bi_lshift(&kf, &kf, (size_t)shift) != FALCON_OK) return eq_steps;
+            for (j = 0u; j < n; j++) {
+                size_t idx = i + j;
+                int sub_sign = (idx >= n);
+                if (sub_sign) idx -= n;
+                if (f[j].sign != 0) {
+                    (void)falcon_bi_mul(&prod, &kf, &f[j]);
+                    if (sub_sign) (void)falcon_bi_add(&F[idx], &F[idx], &prod);
+                    else (void)falcon_bi_sub(&F[idx], &F[idx], &prod);
+                }
+                if (g[j].sign != 0) {
+                    (void)falcon_bi_mul(&prod, &kf, &g[j]);
+                    if (sub_sign) (void)falcon_bi_add(&G[idx], &G[idx], &prod);
+                    else (void)falcon_bi_sub(&G[idx], &G[idx], &prod);
+                }
+            }
+        }
+        if (!nonzero) break;
+        {
+            size_t new_F = bipoly_max_bits_arr(F, n);
+            size_t new_G = bipoly_max_bits_arr(G, n);
+            size_t new_max = (new_F > new_G) ? new_F : new_G;
+            if (new_max == max_FG) eq_steps++;
+            if (new_max > max_FG) break;
+        }
+    }
+    (void)bs_cap;
+    return eq_steps;
+}
+
 typedef struct {
     double sum_fg[11];
     double sq_fg[11];
@@ -68,6 +224,7 @@ typedef struct {
     double sq_FG[11];
     double max_FG[11];
     int count[11];
+    unsigned long eq_bitlen_steps;
     double t_fn;
     double t_gcd;
     double t_lift;
@@ -224,10 +381,8 @@ static int profile_ntrusolve(const int8_t *f_i8, const int8_t *g_i8,
         st->count[d]++;
 
         t0 = clock();
-        if (falcon_keygen_reduce(bF[l], bG[l], bf[l], bg[l], l, ftmp,
-                                 rns_pool, sizeof(rns_pool) / 4u) != FALCON_OK) {
-            return 0;
-        }
+        st->eq_bitlen_steps += (unsigned long)count_equal_bitlen_steps(
+            bF[l], bG[l], bf[l], bg[l], l, ftmp, rns_pool, sizeof(rns_pool) / 4u);
         st->t_reduce += 1000.0 * (double)(clock() - t0) / (double)CLOCKS_PER_SEC;
     }
     return 1;
@@ -347,15 +502,21 @@ static void run_degree(unsigned logn, int target_keys, falcon_prng *rng)
            t_sum / (double)ok_keys, t_min, t_max);
     printf("  profile (total ms over %d keys): sample_fg=%.1f filters=%.1f ntrusolve=%.1f compute_h=%.1f\n",
            ok_keys, t_sample, t_filter, t_solve, t_h);
-    printf("  ntrusolve replay breakdown (ms): field_norm=%.1f binary_gcd=%.1f lift=%.1f reduce=%.1f\n",
-           st.t_fn, st.t_gcd, st.t_lift, st.t_reduce);
-    printf("  depth  max_fg(mean/max)   max_FG(mean/max)\n");
+    printf("  ntrusolve replay breakdown (ms): field_norm=%.1f binary_gcd=%.1f lift=%.1f reduce=%.1f (eq_bitlen_steps=%lu)\n",
+           st.t_fn, st.t_gcd, st.t_lift, st.t_reduce, st.eq_bitlen_steps);
+    printf("  depth  max_fg (mean +/- std, max)    max_FG (mean +/- std, max)\n");
     {
         unsigned d;
         for (d = 0u; d <= logn; d++) {
             double c = (double)st.count[d];
-            printf("   %2u     %7.2f / %6.0f    %7.2f / %6.0f\n",
-                   d, st.sum_fg[d] / c, st.max_fg[d], st.sum_FG[d] / c, st.max_FG[d]);
+            double m_fg = st.sum_fg[d] / c;
+            double v_fg = st.sq_fg[d] / c - m_fg * m_fg;
+            double s_fg = (v_fg > 0.0) ? sqrt(v_fg) : 0.0;
+            double m_FG = st.sum_FG[d] / c;
+            double v_FG = st.sq_FG[d] / c - m_FG * m_FG;
+            double s_FG = (v_FG > 0.0) ? sqrt(v_FG) : 0.0;
+            printf("   %2u    %7.2f +/- %5.2f (%5.0f)    %7.2f +/- %5.2f (%5.0f)\n",
+                   d, m_fg, s_fg, st.max_fg[d], m_FG, s_FG, st.max_FG[d]);
         }
     }
 }
@@ -365,8 +526,12 @@ int main(void)
     falcon_prng rng;
     init_fixed_prng(&rng, "falcon-phase5c-512-1024-v1");
 
-    run_degree(9u, 20, &rng);
-    run_degree(10u, 5, &rng);
+    test_sample_fg_stats_high(&rng);
+    test_filter_pass_rates(9u, 20000ul, &rng);
+    test_filter_pass_rates(10u, 20000ul, &rng);
+
+    run_degree(9u, 60, &rng);
+    run_degree(10u, 30, &rng);
 
     /* Direct falcon_keygen_ntrugen smoke test at n=512 and n=1024 */
     {
