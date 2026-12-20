@@ -225,7 +225,7 @@ int falcon_bi_mul_small(falcon_bi *dst, const falcon_bi *a, uint32_t m)
 
 int falcon_bi_mul(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b)
 {
-    size_t n, i, j;
+    size_t n, i, j, az = 0u, bz = 0u;
 
     if (a->sign == 0 || b->sign == 0) {
         falcon_bi_zero(dst);
@@ -235,11 +235,18 @@ int falcon_bi_mul(falcon_bi *dst, const falcon_bi *a, const falcon_bi *b)
     if (dst->cap < n) {
         return FALCON_ERR_SIZE;
     }
+    /* Skip trailing zero limbs (e.g. shifted Babai factors k << shift). */
+    while (az < a->len && a->limbs[az] == 0u) {
+        az++;
+    }
+    while (bz < b->len && b->limbs[bz] == 0u) {
+        bz++;
+    }
     memset(dst->limbs, 0, n * sizeof(uint32_t));
-    for (i = 0u; i < a->len; i++) {
+    for (i = az; i < a->len; i++) {
         uint64_t ai = (uint64_t)a->limbs[i];
         uint64_t carry = 0ULL;
-        for (j = 0u; j < b->len; j++) {
+        for (j = bz; j < b->len; j++) {
             uint64_t p = (uint64_t)dst->limbs[i + j] + ai * (uint64_t)b->limbs[j] + carry;
             dst->limbs[i + j] = (uint32_t)(p & FALCON_BI_MASK);
             carry = p >> FALCON_BI_BASE_BITS;

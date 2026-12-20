@@ -1,0 +1,38 @@
+commit: c721a8816c53ddbbdd48dd4b36d98178a5427560
+compiler: gcc (GCC) 16.2.0
+flags: -std=c99 -O2 -ffp-contract=off (ref: -O2 -ffp-contract=off)
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+date: 2026-12-20T21:47:47+05:30
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/bench.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/bench
+gcc -O2 -ffp-contract=off -Irefs/falcon-impl/Falcon-impl-20211101 tools/ref_bench.c refs/falcon-impl/Falcon-impl-20211101/codec.c refs/falcon-impl/Falcon-impl-20211101/common.c refs/falcon-impl/Falcon-impl-20211101/falcon.c refs/falcon-impl/Falcon-impl-20211101/fft.c refs/falcon-impl/Falcon-impl-20211101/fpr.c refs/falcon-impl/Falcon-impl-20211101/keygen.c refs/falcon-impl/Falcon-impl-20211101/rng.c refs/falcon-impl/Falcon-impl-20211101/shake.c refs/falcon-impl/Falcon-impl-20211101/sign.c refs/falcon-impl/Falcon-impl-20211101/vrfy.c -lm -o build/ref_bench
+=== Our Implementation (gcc -O2 -ffp-contract=off) ===
+| Operation     |    n |      Median |      Min |      Max |      Std |      ops/s |     Cycles |
+|---------------|-----:|------------:|---------:|---------:|---------:|-----------:|-----------:|
+| keygen        |  512 |  117.344 ms |   28.938 |  372.613 |   83.659 |        8.5 |  245955927 |
+| expand_sk     |  512 |    0.175 ms |    0.175 |    0.217 |    0.005 |     5710.0 |     366996 |
+| sign_dyn      |  512 |    0.480 ms |    0.466 |    0.551 |    0.011 |     2083.8 |    1005795 |
+| sign_expanded |  512 |    0.292 ms |    0.280 |    0.347 |    0.009 |     3429.9 |     611016 |
+| verify        |  512 |    0.037 ms |    0.037 |    0.047 |    0.002 |    27130.4 |      77175 |
+| pk_decode     |  512 |    0.001 ms |    0.001 |    0.011 |    0.001 |  1061571.1 |       1890 |
+| sk_decode     |  512 |    0.079 ms |    0.079 |    0.119 |    0.004 |    12711.5 |     164808 |
+| keygen        | 1024 |  212.642 ms |  119.390 |  957.548 |  218.180 |        4.7 |  445700955 |
+| expand_sk     | 1024 |    0.369 ms |    0.366 |    0.395 |    0.004 |     2708.2 |     773871 |
+| sign_dyn      | 1024 |    0.974 ms |    0.953 |    1.065 |    0.014 |     1027.0 |    2040885 |
+| sign_expanded | 1024 |    0.576 ms |    0.556 |    1.097 |    0.038 |     1736.1 |    1207227 |
+| verify        | 1024 |    0.078 ms |    0.078 |    0.087 |    0.002 |    12834.2 |     163233 |
+| pk_decode     | 1024 |    0.002 ms |    0.002 |    0.002 |    0.000 |   539665.4 |       3801 |
+| sk_decode     | 1024 |    0.164 ms |    0.164 |    0.213 |    0.004 |     6091.6 |     344001 |
+=== Reference Implementation (refs/falcon-impl, gcc -O2 -ffp-contract=off) ===
+| Operation     |    n |      Median |      Min |      Max |      Std |      ops/s |     Cycles |
+|---------------|-----:|------------:|---------:|---------:|---------:|-----------:|-----------:|
+| keygen        |  512 |    5.364 ms |    4.614 |   11.299 |    1.337 |      186.4 |   11242665 |
+| expand_sk     |  512 |    0.087 ms |    0.087 |    0.121 |    0.004 |    11516.2 |     181944 |
+| sign_dyn      |  512 |    0.262 ms |    0.253 |    0.318 |    0.007 |     3819.8 |     548646 |
+| sign_expanded |  512 |    0.155 ms |    0.147 |    0.237 |    0.007 |     6454.0 |     324681 |
+| verify        |  512 |    0.029 ms |    0.029 |    0.036 |    0.001 |    34217.3 |      61173 |
+| keygen        | 1024 |   15.951 ms |   14.439 |   27.484 |    3.386 |       62.7 |   33434499 |
+| expand_sk     | 1024 |    0.182 ms |    0.182 |    0.215 |    0.004 |     5486.5 |     381948 |
+| sign_dyn      | 1024 |    0.533 ms |    0.520 |    0.684 |    0.022 |     1877.1 |    1116570 |
+| sign_expanded | 1024 |    0.308 ms |    0.295 |    0.387 |    0.012 |     3248.3 |     645183 |
+| verify        | 1024 |    0.063 ms |    0.063 |    0.086 |    0.003 |    15835.6 |     132279 |

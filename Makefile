@@ -15,7 +15,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long test-params interop san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all test test-long test-params interop bench san san-long cov-run cov-run-fast audit audit-fast clean
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -59,6 +59,14 @@ interop: tools/ref_tool.c tools/kat_interop.c $(SRC) include/falcon.h src/falcon
 	$(CC) $(CFLAGS) tools/kat_interop.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/kat_interop
 	@chmod +x tools/run_interop.sh
 	@./tools/run_interop.sh
+
+bench: tests/bench.c tools/ref_bench.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) tests/bench.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/bench
+	$(CC) -O2 -ffp-contract=off -I$(REF_DIR) tools/ref_bench.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_bench
+	@echo "=== Our Implementation (gcc -O2 -ffp-contract=off) ==="
+	@./$(BUILD_DIR)/bench
+	@echo "=== Reference Implementation (refs/falcon-impl, gcc -O2 -ffp-contract=off) ==="
+	@./$(BUILD_DIR)/ref_bench
 
 san: $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \
