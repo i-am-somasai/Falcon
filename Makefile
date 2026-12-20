@@ -1,4 +1,4 @@
-CC       := gcc
+CC       ?= gcc
 CFLAGS   := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc
 SANFLAGS := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude -Isrc
 COVFLAGS := -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O0 -g --coverage -Iinclude -Isrc

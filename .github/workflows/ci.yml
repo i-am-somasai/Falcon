@@ -66,3 +66,91 @@ jobs:
 
       - name: Run short ASan/UBSan mutational fuzzing (100,000 execs per target)
         run: make fuzz-fast
+
+  clang-x86-64:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install clang and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang make python3 curl unzip
+
+      - name: Fetch and verify Falcon reference sources
+        run: |
+          chmod +x tools/fetch_refs.sh
+          ./tools/fetch_refs.sh
+
+      - name: Build, test, sanitize, and verify 200/200 byte-exact KATs with clang
+        run: |
+          CC=clang make test
+          CC=clang make san
+          CC=clang make interop
+
+  arm64:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make python3 curl unzip
+
+      - name: Fetch and verify Falcon reference sources
+        run: |
+          chmod +x tools/fetch_refs.sh
+          ./tools/fetch_refs.sh
+
+      - name: Build, test, sanitize, and verify 200/200 byte-exact KATs on ARM64
+        run: |
+          make test
+          make san
+          make interop
+
+  libfuzzer:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install clang (libFuzzer)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang make
+
+      - name: Run short libFuzzer targets (50,000 runs each under ASan+UBSan)
+        run: |
+          for t in 0 1 2 3 4 5 6 7; do
+            echo "=== libFuzzer target $t ==="
+            clang -std=c99 -O2 -g -ffp-contract=off -fsanitize=fuzzer,address,undefined \
+              -DFUZZ_TARGET=$t -Iinclude -Isrc tools/fuzz_libfuzzer.c src/*.c -lm -o /tmp/lf_$t
+            /tmp/lf_$t -runs=50000 -max_len=2048
+          done
+
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck and clang-tidy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cppcheck clang-tidy clang
+
+      - name: Run cppcheck on src/
+        run: |
+          cppcheck --enable=warning,style,performance,portability --std=c99 \
+            --error-exitcode=1 --inline-suppr -Iinclude -Isrc src/
+
+      - name: Run clang-tidy on src/
+        run: |
+          clang-tidy src/*.c -- -std=c99 -Iinclude -Isrc
