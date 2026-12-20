@@ -117,6 +117,34 @@ size_t falcon_sig_compress_bytes(const int16_t *s2, unsigned logn)
  *   itmp: >= 2 * n int64_t
  *   ztmp: >= n uint16_t
  */
+/*
+ * Guard int16_t narrowing (|s_i| <= 2047) and compute overflow-safe squared
+ * Euclidean norm <= sqnorm_bound. Narrowed s2 is written to s2_out on success.
+ */
+int falcon_sign_check_and_norm(int16_t *s2_out, const int64_t *s0_i,
+                               const int64_t *s1_i, size_t n,
+                               uint64_t sqnorm_bound)
+{
+    uint64_t sqnorm = 0ULL;
+    size_t i;
+
+    for (i = 0u; i < n; i++) {
+        int64_t v0 = s0_i[i];
+        int64_t v1 = s1_i[i];
+        if (v0 < -2047 || v0 > 2047 || v1 < -2047 || v1 > 2047) {
+            return 0;
+        }
+        sqnorm += (uint64_t)(v0 * v0 + v1 * v1);
+    }
+    if (sqnorm > sqnorm_bound) {
+        return 0;
+    }
+    for (i = 0u; i < n; i++) {
+        s2_out[i] = (int16_t)s1_i[i];
+    }
+    return 1;
+}
+
 int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
                          const uint8_t *msg, size_t msg_len,
                          const int8_t *f, const int8_t *g,
@@ -142,7 +170,6 @@ int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
     int64_t *s0_i = itmp;
     int64_t *s1_i = s0_i + n;
     double inv_q = 1.0 / (double)FALCON_Q;
-    size_t i;
 
     if (norm_resamples != NULL) *norm_resamples = 0;
     if (comp_resamples != NULL) *comp_resamples = 0;
@@ -168,9 +195,6 @@ int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
     falcon_fft_mul_const(t1, inv_q, logn);
 
     for (;;) {
-        uint64_t sqnorm = 0ULL;
-        int ok = 1;
-
         falcon_ffsampling(z0, z1, t0, t1, tree, sigma_min, rng, logn, rec_tmp);
 
         /* d0 = t0 - z0, d1 = t1 - z1 */
@@ -197,23 +221,9 @@ int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
         falcon_fft_round_to_i64(s0_i, s0, logn);
         falcon_fft_round_to_i64(s1_i, s1, logn);
 
-        /* Guard int16_t narrowing and compute overflow-safe squared norm. */
-        for (i = 0u; i < n; i++) {
-            int64_t v0 = s0_i[i];
-            int64_t v1 = s1_i[i];
-            if (v0 < -2047 || v0 > 2047 || v1 < -2047 || v1 > 2047) {
-                ok = 0;
-                break;
-            }
-            sqnorm += (uint64_t)(v0 * v0 + v1 * v1);
-        }
-        if (!ok || sqnorm > sqnorm_bound) {
+        if (!falcon_sign_check_and_norm(s2_out, s0_i, s1_i, n, sqnorm_bound)) {
             if (norm_resamples != NULL) (*norm_resamples)++;
             continue;
-        }
-
-        for (i = 0u; i < n; i++) {
-            s2_out[i] = (int16_t)s1_i[i];
         }
         if (falcon_sig_compress_bytes(s2_out, logn) > sbytelen) {
             if (comp_resamples != NULL) (*comp_resamples)++;

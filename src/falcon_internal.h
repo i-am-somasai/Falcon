@@ -284,6 +284,9 @@ void falcon_ffsampling(double *z0, double *z1,
                        const double *tree, double sigma_min,
                        falcon_prng *rng, unsigned logn, double *tmp);
 size_t falcon_sig_compress_bytes(const int16_t *s2, unsigned logn);
+int falcon_sign_check_and_norm(int16_t *s2_out, const int64_t *s0_i,
+                               const int64_t *s1_i, size_t n,
+                               uint64_t sqnorm_bound);
 int falcon_sign_expanded(int16_t *s2_out, uint8_t *nonce_out,
                          const uint8_t *msg, size_t msg_len,
                          const int8_t *f, const int8_t *g,

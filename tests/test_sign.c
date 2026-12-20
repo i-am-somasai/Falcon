@@ -345,8 +345,32 @@ static void test_sign_512_statistics_and_export(void)
     falcon_prng_wipe(&rng);
 }
 
+static void test_sign_narrowing_guard(void)
+{
+    int64_t s0[8] = { 0 }, s1[8] = { 0 };
+    int16_t out[8] = { 0 };
+
+    /* Valid boundary ±2047 with large enough bound */
+    s0[0] = 2047; s1[0] = -2047;
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, 2ULL * 2047ULL * 2047ULL) == 1 &&
+          out[0] == -2047, "narrowing guard accepts +-2047");
+    /* Bound exceeded */
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, 2ULL * 2047ULL * 2047ULL - 1ULL) == 0,
+          "narrowing guard rejects norm > bound");
+    /* Reject |s_i| > 2047 on every branch */
+    s0[0] = 2048; s1[0] = 0;
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, ~0ULL) == 0, "rejects s0 = +2048");
+    s0[0] = -2048; s1[0] = 0;
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, ~0ULL) == 0, "rejects s0 = -2048");
+    s0[0] = 0; s1[0] = 2048;
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, ~0ULL) == 0, "rejects s1 = +2048");
+    s0[0] = 0; s1[0] = -2048;
+    CHECK(falcon_sign_check_and_norm(out, s0, s1, 8u, ~0ULL) == 0, "rejects s1 = -2048");
+}
+
 int main(void)
 {
+    test_sign_narrowing_guard();
     test_hash_to_point_oracle();
     test_ffsampling_oracles();
     test_sign_verify_all_degrees();

@@ -412,10 +412,13 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
         }
 
         /* Recursive call; propagate failure immediately (Alg. 6 line 10). */
-        if (ntrusolve_rec(Fn, Gn, fn, gn, logn - 1u,
-                          dp + doff, dp_cap - doff,
-                          bs + off, bs_cap - off, ftmp) != FALCON_OK) {
-            return FALCON_ERR_BADARG;
+        {
+            int rrc = ntrusolve_rec(Fn, Gn, fn, gn, logn - 1u,
+                                    dp + doff, dp_cap - doff,
+                                    bs + off, bs_cap - off, ftmp);
+            if (rrc != FALCON_OK) {
+                return rrc;
+            }
         }
 
         /* Lifting F(x) = F'(x^2)*g(-x), G(x) = G'(x^2)*f(-x) via RNS/NTT. */
@@ -494,10 +497,13 @@ int falcon_keygen_ntrusolve(int8_t *F, int8_t *G,
         falcon_bi_from_i64(&bf[i], f[i]);
         falcon_bi_from_i64(&bg[i], g[i]);
     }
-    if (ntrusolve_rec(bF, bG, bf, bg, logn,
-                      dp + doff, dtotal - doff,
-                      bs + off, bs_cap - off, ftmp) != FALCON_OK) {
-        return FALCON_ERR_BADARG;
+    {
+        int rrc = ntrusolve_rec(bF, bG, bf, bg, logn,
+                                dp + doff, dtotal - doff,
+                                bs + off, bs_cap - off, ftmp);
+        if (rrc != FALCON_OK) {
+            return rrc;
+        }
     }
     for (i = 0u; i < n; i++) {
         int32_t vf, vg;
