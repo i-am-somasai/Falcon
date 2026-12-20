@@ -6,3 +6,8 @@ build/
 *.gcda
 *.gcno
 *.gcov
+refs/
+build/
+*.gcda
+*.gcno
+*.gcov
