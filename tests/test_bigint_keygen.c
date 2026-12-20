@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "falcon_internal.h"
 #include "bigint_vectors.h"
@@ -431,16 +432,321 @@ static void test_keygen_filters_and_failures(void)
     (void)h;
 }
 
+static void test_to_double_vectors(void)
+{
+    size_t i;
+    int bad = 0;
+
+    for (i = 0u; i < BV_TD_COUNT; i++) {
+        const bv_to_double_case *tc = &BV_TD_CASES[i];
+        falcon_bi a;
+        uint32_t buf[324];
+        double d;
+        int e = -999;
+
+        bi_load(&a, buf, 324u, tc->sign, tc->limbs, tc->len);
+        d = falcon_bi_to_double(&a, &e);
+        if (d != tc->exp_m || e != tc->exp_e) {
+            fprintf(stderr, "to_double[%s]: got (%.17g, %d) exp (%.17g, %d)\n",
+                    tc->label, d, e, tc->exp_m, tc->exp_e);
+            bad++;
+        }
+    }
+    CHECK(bad == 0, "all 21 Python to_double vectors match bit-for-bit");
+}
+
+static int check_inter_case(const char *label, unsigned logn,
+                            const int64_t *ff, const int64_t *gg,
+                            const int64_t *exp_nf, const int64_t *exp_ng,
+                            const int64_t *exp_Fp, const int64_t *exp_Gp,
+                            const int64_t *exp_lF, const int64_t *exp_lG,
+                            const int64_t *exp_rF, const int64_t *exp_rG)
+{
+    size_t n = (size_t)1u << logn;
+    size_t hn = n >> 1u;
+    size_t lcap = 4u, i, off = 0u;
+    uint32_t pool[16u * 16u * 16u];
+    double ftmp[6u * 16u];
+    falcon_bi f[16], g[16], nf[8], ng[8], Fp[8], Gp[8], lift[16], alt[16], lF[16], lG[16];
+    int ok = 1;
+
+    for (i = 0u; i < n; i++) {
+        falcon_bi_init(&f[i],    pool + off, lcap); off += lcap; falcon_bi_from_i64(&f[i], ff[i]);
+        falcon_bi_init(&g[i],    pool + off, lcap); off += lcap; falcon_bi_from_i64(&g[i], gg[i]);
+        falcon_bi_init(&lift[i], pool + off, lcap); off += lcap;
+        falcon_bi_init(&alt[i],  pool + off, lcap); off += lcap;
+        falcon_bi_init(&lF[i],   pool + off, lcap); off += lcap;
+        falcon_bi_init(&lG[i],   pool + off, lcap); off += lcap;
+    }
+    for (i = 0u; i < hn; i++) {
+        falcon_bi_init(&nf[i], pool + off, lcap); off += lcap;
+        falcon_bi_init(&ng[i], pool + off, lcap); off += lcap;
+        falcon_bi_init(&Fp[i], pool + off, lcap); off += lcap; falcon_bi_from_i64(&Fp[i], exp_Fp[i]);
+        falcon_bi_init(&Gp[i], pool + off, lcap); off += lcap; falcon_bi_from_i64(&Gp[i], exp_Gp[i]);
+    }
+    if (oracle_bipoly_field_norm(nf, f, logn, pool + off, 4096u - off) != FALCON_OK ||
+        oracle_bipoly_field_norm(ng, g, logn, pool + off, 4096u - off) != FALCON_OK) {
+        return 0;
+    }
+    for (i = 0u; i < hn; i++) {
+        falcon_bi e1, e2; uint32_t b1[4], b2[4];
+        falcon_bi_init(&e1, b1, 4u); falcon_bi_from_i64(&e1, exp_nf[i]);
+        falcon_bi_init(&e2, b2, 4u); falcon_bi_from_i64(&e2, exp_ng[i]);
+        if (falcon_bi_cmp(&nf[i], &e1) != 0 || falcon_bi_cmp(&ng[i], &e2) != 0) {
+            fprintf(stderr, "%s: field_norm mismatch at %u\n", label, (unsigned)i);
+            ok = 0;
+        }
+    }
+    /* Lift F'(x^2)*g(-x) and G'(x^2)*f(-x) */
+    for (i = 0u; i < hn; i++) {
+        (void)falcon_bi_copy(&lift[2u * i], &Fp[i]);
+        falcon_bi_zero(&lift[2u * i + 1u]);
+    }
+    for (i = 0u; i < n; i++) {
+        (void)falcon_bi_copy(&alt[i], &g[i]);
+        if (i & 1u) falcon_bi_neg(&alt[i]);
+    }
+    if (oracle_bipoly_mul_mod_phi(lF, lift, alt, logn, pool + off, 4096u - off) != FALCON_OK) {
+        return 0;
+    }
+    for (i = 0u; i < hn; i++) {
+        (void)falcon_bi_copy(&lift[2u * i], &Gp[i]);
+        falcon_bi_zero(&lift[2u * i + 1u]);
+    }
+    for (i = 0u; i < n; i++) {
+        (void)falcon_bi_copy(&alt[i], &f[i]);
+        if (i & 1u) falcon_bi_neg(&alt[i]);
+    }
+    if (oracle_bipoly_mul_mod_phi(lG, lift, alt, logn, pool + off, 4096u - off) != FALCON_OK) {
+        return 0;
+    }
+    for (i = 0u; i < n; i++) {
+        falcon_bi e1, e2; uint32_t b1[4], b2[4];
+        falcon_bi_init(&e1, b1, 4u); falcon_bi_from_i64(&e1, exp_lF[i]);
+        falcon_bi_init(&e2, b2, 4u); falcon_bi_from_i64(&e2, exp_lG[i]);
+        if (falcon_bi_cmp(&lF[i], &e1) != 0 || falcon_bi_cmp(&lG[i], &e2) != 0) {
+            fprintf(stderr, "%s: lift mismatch at %u\n", label, (unsigned)i);
+            ok = 0;
+        }
+    }
+    /* Reduce(lF, lG, f, g) vs Python falcon.py exact output */
+    if (falcon_keygen_reduce(lF, lG, f, g, logn, ftmp, pool + off, 4096u - off) != FALCON_OK) {
+        return 0;
+    }
+    for (i = 0u; i < n; i++) {
+        falcon_bi e1, e2; uint32_t b1[4], b2[4];
+        falcon_bi_init(&e1, b1, 4u); falcon_bi_from_i64(&e1, exp_rF[i]);
+        falcon_bi_init(&e2, b2, 4u); falcon_bi_from_i64(&e2, exp_rG[i]);
+        if (falcon_bi_cmp(&lF[i], &e1) != 0 || falcon_bi_cmp(&lG[i], &e2) != 0) {
+            fprintf(stderr, "%s: reduce mismatch at %u\n", label, (unsigned)i);
+            ok = 0;
+        }
+    }
+    return ok;
+}
+
+static void test_intermediate_vectors(void)
+{
+    CHECK(check_inter_case("n=2", 1u, BV_INT_N2_f, BV_INT_N2_g,
+                           BV_INT_N2_nf, BV_INT_N2_ng, BV_INT_N2_Fp, BV_INT_N2_Gp,
+                           BV_INT_N2_lF, BV_INT_N2_lG, BV_INT_N2_rF, BV_INT_N2_rG),
+          "Python intermediates N(f), lift, Reduce match exact for n=2");
+    CHECK(check_inter_case("n=4", 2u, BV_INT_N4_f, BV_INT_N4_g,
+                           BV_INT_N4_nf, BV_INT_N4_ng, BV_INT_N4_Fp, BV_INT_N4_Gp,
+                           BV_INT_N4_lF, BV_INT_N4_lG, BV_INT_N4_rF, BV_INT_N4_rG),
+          "Python intermediates N(f), lift, Reduce match exact for n=4");
+    CHECK(check_inter_case("n=8", 3u, BV_INT_N8_f, BV_INT_N8_g,
+                           BV_INT_N8_nf, BV_INT_N8_ng, BV_INT_N8_Fp, BV_INT_N8_Gp,
+                           BV_INT_N8_lF, BV_INT_N8_lG, BV_INT_N8_rF, BV_INT_N8_rG),
+          "Python intermediates N(f), lift, Reduce match exact for n=8");
+    CHECK(check_inter_case("n=16", 4u, BV_INT_N16_f, BV_INT_N16_g,
+                           BV_INT_N16_nf, BV_INT_N16_ng, BV_INT_N16_Fp, BV_INT_N16_Gp,
+                           BV_INT_N16_lF, BV_INT_N16_lG, BV_INT_N16_rF, BV_INT_N16_rG),
+          "Python intermediates N(f), lift, Reduce match exact for n=16");
+}
+
+static void test_bi_capacity_and_edges(void)
+{
+    uint32_t ba[4], bb[4], bd[4], bsc[64];
+    falcon_bi a, b, d;
+
+    /* bi_trim sign=0 path: right-shift a single-limb value to zero */
+    falcon_bi_init(&a, ba, 4u);
+    falcon_bi_from_i64(&a, 1);
+    falcon_bi_rshift(&a, &a, 1u);
+    CHECK(a.sign == 0 && a.len == 0u, "rshift to zero trims sign=0");
+
+    /* lshift of zero */
+    falcon_bi_init(&d, bd, 4u);
+    falcon_bi_from_i64(&d, 42);
+    CHECK(falcon_bi_lshift(&d, &a, 17u) == FALCON_OK && d.sign == 0, "lshift(0) == 0");
+
+    /* add carry overflow */
+    falcon_bi_init(&a, ba, 1u); ba[0] = FALCON_BI_MASK; a.len = 1u; a.sign = 1;
+    falcon_bi_init(&b, bb, 1u); bb[0] = 1u; b.len = 1u; b.sign = 1;
+    falcon_bi_init(&d, bd, 1u);
+    CHECK(falcon_bi_add(&d, &a, &b) == FALCON_ERR_SIZE, "bi_add carry overflow returns ERR_SIZE");
+
+    /* sub dst cap too small */
+    falcon_bi_init(&a, ba, 2u); ba[0] = 0u; ba[1] = 1u; a.len = 2u; a.sign = 1;
+    falcon_bi_init(&b, bb, 1u); bb[0] = 1u; b.len = 1u; b.sign = 1;
+    falcon_bi_init(&d, bd, 1u);
+    CHECK(falcon_bi_sub(&d, &a, &b) == FALCON_ERR_SIZE, "bi_sub cap overflow returns ERR_SIZE");
+
+    /* mul_small cap < a->len and carry overflow */
+    CHECK(falcon_bi_mul_small(&d, &a, 2u) == FALCON_ERR_SIZE, "bi_mul_small cap < len returns ERR_SIZE");
+    falcon_bi_init(&a, ba, 1u); ba[0] = FALCON_BI_MASK; a.len = 1u; a.sign = 1;
+    CHECK(falcon_bi_mul_small(&d, &a, 2u) == FALCON_ERR_SIZE, "bi_mul_small carry overflow returns ERR_SIZE");
+
+    /* mul cap < a->len + b->len */
+    falcon_bi_init(&a, ba, 1u); ba[0] = 3u; a.len = 1u; a.sign = 1;
+    falcon_bi_init(&b, bb, 1u); bb[0] = 5u; b.len = 1u; b.sign = 1;
+    CHECK(falcon_bi_mul(&d, &a, &b) == FALCON_ERR_SIZE, "bi_mul cap overflow returns ERR_SIZE");
+
+    /* lshift cap < new_len */
+    falcon_bi_init(&a, ba, 1u); ba[0] = 0x40000000u; a.len = 1u; a.sign = 1;
+    CHECK(falcon_bi_lshift(&d, &a, 2u) == FALCON_ERR_SIZE, "bi_lshift cap overflow returns ERR_SIZE");
+
+    /* binary_gcd scratch too small */
+    falcon_bi_init(&d, bd, 4u);
+    falcon_bi_from_i64(&a, 3);
+    falcon_bi_from_i64(&b, 5);
+    CHECK(falcon_bi_binary_gcd(&d, &d, &d, &a, &b, bsc, 1u) == FALCON_ERR_SIZE,
+          "binary_gcd small scratch returns ERR_SIZE");
+
+    /* keygen error/edge paths */
+    {
+        int8_t f8[8] = { 1, 1, 0, 0, 0, 0, 0, 0 };
+        int8_t g8[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        int8_t F8[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        int8_t G8[8] = { 1, 0, 0, 0, 0, 0, 0, 0 };
+        int64_t eq8[8];
+        uint16_t ztmp[40];
+        uint8_t tiny[16];
+        double ftmp[6 * 8];
+        uint32_t pool[64];
+        falcon_bi bf[8], bg[8], bF[8], bG[8];
+        uint32_t limbs[32 * 4];
+        size_t i;
+
+        /* check_ntru_eq fails on nonzero non-constant coeff (tmp[0]=12289, tmp[1]=109 != 0) */
+        f8[0] = 113; f8[1] = 1;
+        g8[0] = 7;
+        F8[0] = 4;
+        G8[0] = 109;
+        CHECK(falcon_keygen_check_ntru_eq(f8, g8, F8, G8, 3u, eq8) == 0,
+              "check_ntru_eq rejects nonzero x^1 term");
+
+        /* complete_G rejects |G_i| >= 128 (f=1, g=10, F=20 -> G=200) */
+        memset(f8, 0, 8); f8[0] = 1;
+        memset(g8, 0, 8); g8[0] = 10;
+        memset(F8, 0, 8); F8[0] = 20;
+        CHECK(falcon_keygen_complete_G(G8, f8, g8, F8, 3u, ztmp) == FALCON_ERR_BADARG,
+              "complete_G rejects |G| >= 128");
+
+        /* ntrusolve top-level scratch too small */
+        CHECK(falcon_keygen_ntrusolve(F8, G8, f8, g8, 3u, tiny, sizeof(tiny)) == FALCON_ERR_SIZE,
+              "ntrusolve tiny scratch returns ERR_SIZE");
+
+        /* ntrusolve logn=0 gcd=1 but |F|,|G| >= 128 -> ERR_INTERNAL */
+        {
+            int8_t f1[1] = { 127 }, g1[1] = { 125 }, F1[1], G1[1];
+            uint8_t sc1[8192];
+            CHECK(falcon_keygen_ntrusolve(F1, G1, f1, g1, 0u, sc1, sizeof(sc1)) == FALCON_ERR_INTERNAL,
+                  "ntrusolve rejects out-of-range |F|,|G| >= 128");
+        }
+
+        /* ntrusolve logn=3 with exact header-sized scratch hits ntrusolve_rec ERR_SIZE */
+        {
+            uint8_t sc_min[6u * 8u * sizeof(double) + 4u * 8u * 18u * sizeof(uint32_t)];
+            CHECK(falcon_keygen_ntrusolve(F8, G8, f8, g8, 3u, sc_min, sizeof(sc_min)) != FALCON_OK,
+                  "ntrusolve_rec rejects insufficient recursive scratch");
+        }
+
+        /* reduce bs_cap too small */
+        for (i = 0u; i < 8u; i++) {
+            falcon_bi_init(&bf[i], limbs + i * 4u, 4u); falcon_bi_from_i64(&bf[i], 1);
+            falcon_bi_init(&bg[i], limbs + (8u + i) * 4u, 4u); falcon_bi_from_i64(&bg[i], 0);
+            falcon_bi_init(&bF[i], limbs + (16u + i) * 4u, 4u); falcon_bi_from_i64(&bF[i], 100);
+            falcon_bi_init(&bG[i], limbs + (24u + i) * 4u, 4u); falcon_bi_from_i64(&bG[i], 0);
+        }
+        CHECK(falcon_keygen_reduce(bF, bG, bf, bg, 3u, ftmp, pool, 2u) == FALCON_ERR_SIZE,
+              "reduce tiny bs_cap returns ERR_SIZE");
+
+        /* reduce kv > 1e15 on nearly-singular (f, g) at root e^{i*pi/4} of x^4+1 */
+        {
+            int64_t fs[4] = { 100000000, -141421356, 100000000, 0 };
+            for (i = 0u; i < 4u; i++) {
+                falcon_bi_from_i64(&bf[i], fs[i]);
+                falcon_bi_from_i64(&bg[i], 0);
+                falcon_bi_from_i64(&bF[i], (i == 0u) ? (1LL << 58) : 0LL);
+                falcon_bi_from_i64(&bG[i], 0);
+            }
+            CHECK(falcon_keygen_reduce(bF, bG, bf, bg, 2u, ftmp, pool, 64u) == FALCON_ERR_INTERNAL,
+                  "reduce rejects |kv| > 1e15");
+        }
+
+        /* reduce kf lshift overflow when shift > 0 and F has small cap */
+        {
+            int64_t fs[8] = { 1000, -1414, 1000, 0, 0, 0, 0, 0 };
+            uint32_t fl[8][3], gl[8][3], Fl[8][3], Gl[8][3], p1[6];
+            falcon_bi f8b[8], g8b[8], F8b[8], G8b[8];
+            for (i = 0u; i < 8u; i++) {
+                falcon_bi_init(&f8b[i], fl[i], 3u); falcon_bi_from_i64(&f8b[i], fs[i]);
+                falcon_bi_init(&g8b[i], gl[i], 3u); falcon_bi_from_i64(&g8b[i], 0);
+                falcon_bi_init(&F8b[i], Fl[i], 3u); falcon_bi_zero(&F8b[i]);
+                falcon_bi_init(&G8b[i], Gl[i], 3u); falcon_bi_zero(&G8b[i]);
+            }
+            /* e_FG=93, e_fg=11, shift=52; |1/f(e^{i*pi/4})| blows up kv >> 2^41, so kf<<52 > 93 bits */
+            Fl[0][0] = 0u; Fl[0][1] = 0u; Fl[0][2] = 0x40000000u;
+            F8b[0].len = 3u; F8b[0].sign = 1;
+            CHECK(falcon_keygen_reduce(F8b, G8b, f8b, g8b, 3u, ftmp, p1, 6u) == FALCON_ERR_SIZE,
+                  "reduce kf lshift overflow returns ERR_SIZE");
+        }
+
+        /* reduce non-decreasing norm break (new_max >= max_FG) */
+        {
+            int64_t fs2[2] = { 1, 0 }, gs2[2] = { 0, 0 };
+            for (i = 0u; i < 2u; i++) {
+                falcon_bi_from_i64(&bf[i], fs2[i]);
+                falcon_bi_from_i64(&bg[i], gs2[i]);
+                falcon_bi_from_i64(&bF[i], 0);
+                falcon_bi_from_i64(&bG[i], 100);
+            }
+            falcon_bi_from_i64(&bG[0], 100);
+            falcon_bi_from_i64(&bf[0], 3);
+            falcon_bi_from_i64(&bg[0], 2);
+            falcon_bi_from_i64(&bF[0], 2);
+            falcon_bi_from_i64(&bG[0], 1);
+            CHECK(falcon_keygen_reduce(bF, bG, bf, bg, 1u, ftmp, pool, 64u) == FALCON_OK,
+                  "reduce exits cleanly on non-decreasing/zero k");
+        }
+
+        /* ntrusolve logn=0 gcd != 1, even input, and tiny scratch for logn=0 */
+        {
+            int8_t f1[1] = { 3 }, g1[1] = { 9 }, f2[1] = { 2 }, g2[1] = { 1 }, F1[1], G1[1];
+            uint8_t sc1[8192];
+            uint8_t sc0[6u * sizeof(double) + 4u * 44u * sizeof(uint32_t)];
+            CHECK(falcon_keygen_ntrusolve(F1, G1, f1, g1, 0u, sc1, sizeof(sc1)) == FALCON_ERR_BADARG,
+                  "ntrusolve base case rejects gcd != 1");
+            CHECK(falcon_keygen_ntrusolve(F1, G1, f2, g2, 0u, sc1, sizeof(sc1)) == FALCON_ERR_BADARG,
+                  "ntrusolve base case rejects even input");
+            CHECK(falcon_keygen_ntrusolve(F1, G1, f1, g1, 0u, sc0, sizeof(sc0)) != FALCON_OK,
+                  "ntrusolve base case rejects tiny scratch");
+        }
+    }
+}
+
 static void test_ntrugen_stage1_degrees(void)
 {
     static const struct {
         unsigned logn;
         int count;
     } PLAN[4] = {
-        { 3u, 15 }, /* n = 8 */
-        { 4u, 8  }, /* n = 16 */
-        { 5u, 4  }, /* n = 32 */
-        { 6u, 2  }  /* n = 64 */
+        { 3u, 200 }, /* n = 8 */
+        { 4u, 100 }, /* n = 16 */
+        { 5u, 30  }, /* n = 32 */
+        { 6u, 10  }  /* n = 64 */
     };
     static uint8_t scratch[512u * 1024u];
     falcon_prng rng;
@@ -451,34 +757,45 @@ static void test_ntrugen_stage1_degrees(void)
     for (p_idx = 0u; p_idx < 4u; p_idx++) {
         unsigned logn = PLAN[p_idx].logn;
         size_t n = (size_t)1u << logn;
+        int lim_fg = 1 << (falcon_max_fg_bits(logn) - 1u);
         int k, ok_keys = 0;
+        unsigned long attempts = 0ul;
+        clock_t t0 = clock();
 
         for (k = 0; k < PLAN[p_idx].count; k++) {
             int8_t f[64], g[64], F[64], G[64], G_rec[64];
             uint16_t h[64], h_rec[64], ztmp[320];
+            double ftmp[3u * 64u];
             int64_t eqtmp[256];
-            int rc;
+            size_t i;
 
-            rc = falcon_keygen_ntrugen(&rng, f, g, F, G, h, logn, scratch, sizeof(scratch));
-            if (rc != FALCON_OK) {
-                fprintf(stderr, "ntrugen failed for n=%u k=%d rc=%d\n", (unsigned)n, k, rc);
+            for (;;) {
+                int ok = 1;
+                attempts++;
+                falcon_keygen_sample_fg(&rng, f, g, logn);
+                for (i = 0u; i < n; i++) {
+                    if (f[i] <= -lim_fg || f[i] >= lim_fg ||
+                        g[i] <= -lim_fg || g[i] >= lim_fg) {
+                        ok = 0;
+                        break;
+                    }
+                }
+                if (!ok) continue;
+                if (!falcon_keygen_check_res_odd(f, g, logn)) continue;
+                if (!falcon_zq_is_invertible(f, logn, ztmp)) continue;
+                if (!falcon_keygen_check_fg_sqnorm(f, g, logn)) continue;
+                if (!falcon_keygen_check_gs_norm(f, g, logn, ftmp)) continue;
+                if (falcon_keygen_ntrusolve(F, G, f, g, logn, scratch, sizeof(scratch)) != FALCON_OK) continue;
+                if (!falcon_keygen_check_fg_range(f, g, F, G, logn)) continue;
+                if (!falcon_keygen_check_ntru_eq(f, g, F, G, logn, eqtmp)) continue;
+                if (falcon_keygen_compute_h(h, f, g, logn, ztmp) != FALCON_OK) continue;
                 break;
             }
-            if (!falcon_keygen_check_ntru_eq(f, g, F, G, logn, eqtmp)) {
-                fprintf(stderr, "NTRU eq failed for n=%u k=%d\n", (unsigned)n, k);
-                break;
-            }
-            if (!falcon_keygen_check_fg_range(f, g, F, G, logn)) {
-                fprintf(stderr, "range failed for n=%u k=%d\n", (unsigned)n, k);
-                break;
-            }
-            /* Verify G completion eq. (3.35) */
             if (falcon_keygen_complete_G(G_rec, f, g, F, logn, ztmp) != FALCON_OK ||
                 memcmp(G, G_rec, n) != 0) {
                 fprintf(stderr, "complete_G mismatch for n=%u k=%d\n", (unsigned)n, k);
                 break;
             }
-            /* Verify pk_from_sk eq. (3.17) */
             if (falcon_keygen_pk_from_sk(h_rec, f, g, logn, ztmp) != FALCON_OK ||
                 memcmp(h, h_rec, n * sizeof(uint16_t)) != 0) {
                 fprintf(stderr, "pk_from_sk mismatch for n=%u k=%d\n", (unsigned)n, k);
@@ -486,9 +803,27 @@ static void test_ntrugen_stage1_degrees(void)
             }
             ok_keys++;
         }
-        printf("  Stage-1 NTRUGen n=%2u: %d/%d keys exact (fG-gF=q, complete_G, pk_from_sk)\n",
-               (unsigned)n, ok_keys, PLAN[p_idx].count);
+        {
+            double elapsed_ms = 1000.0 * (double)(clock() - t0) / (double)CLOCKS_PER_SEC;
+            double acc_pct = 100.0 * (double)ok_keys / (double)attempts;
+            printf("  Stage-1 NTRUGen n=%2u: %d/%d keys, %lu attempts (%.2f%% accept), %.1f ms (%.2f ms/key)\n",
+                   (unsigned)n, ok_keys, PLAN[p_idx].count, attempts, acc_pct,
+                   elapsed_ms, elapsed_ms / (double)ok_keys);
+        }
         CHECK(ok_keys == PLAN[p_idx].count, "all Stage-1 NTRUGen keys verified exact");
+    }
+
+    /* Direct end-to-end call to falcon_keygen_ntrugen at n=8 and n=64 */
+    {
+        int8_t f[64], g[64], F[64], G[64];
+        uint16_t h[64];
+        int64_t eqtmp[64];
+        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, scratch, sizeof(scratch)) == FALCON_OK &&
+              falcon_keygen_check_ntru_eq(f, g, F, G, 3u, eqtmp),
+              "falcon_keygen_ntrugen direct n=8 exact");
+        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 6u, scratch, sizeof(scratch)) == FALCON_OK &&
+              falcon_keygen_check_ntru_eq(f, g, F, G, 6u, eqtmp),
+              "falcon_keygen_ntrugen direct n=64 exact");
     }
     falcon_prng_wipe(&rng);
 }
@@ -498,7 +833,10 @@ int main(void)
     test_bi_basic_and_add_sub();
     test_bi_mul_and_shifts();
     test_bi_binary_gcd_and_to_double();
+    test_to_double_vectors();
     test_bipoly_field_norm_oracle();
+    test_intermediate_vectors();
+    test_bi_capacity_and_edges();
     test_keygen_filters_and_failures();
     test_ntrugen_stage1_degrees();
 

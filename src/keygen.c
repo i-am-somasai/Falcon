@@ -324,10 +324,7 @@ int falcon_keygen_reduce(falcon_bi *F, falcon_bi *G,
             size_t new_F = poly_max_bitlen(F, n);
             size_t new_G = poly_max_bitlen(G, n);
             size_t new_max = (new_F > new_G) ? new_F : new_G;
-            if (shift == 0 && new_max >= max_FG) {
-                break;
-            }
-            if (shift > 0 && new_max >= max_FG) {
+            if (new_max >= max_FG) {
                 break;
             }
         }

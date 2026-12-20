@@ -463,6 +463,7 @@ double falcon_bi_to_double(const falcon_bi *a, int *exp_out)
 {
     size_t bits, i;
     uint64_t mant = 0ULL;
+    uint64_t sticky = 0ULL;
     int got = 0;
     double res;
 
@@ -483,11 +484,24 @@ double falcon_bi_to_double(const falcon_bi *a, int *exp_out)
                 mant = (mant << FALCON_BI_BASE_BITS) | (uint64_t)limb;
                 got += (int)FALCON_BI_BASE_BITS;
             } else {
-                mant = (mant << take) | (uint64_t)(limb >> ((int)FALCON_BI_BASE_BITS - take));
+                int rem = (int)FALCON_BI_BASE_BITS - take;
+                uint32_t low = limb & ((1u << rem) - 1u);
+                mant = (mant << take) | (uint64_t)(limb >> rem);
+                if (low != 0u) {
+                    sticky = 1ULL;
+                }
                 got += take;
             }
         }
     }
+    while (i > 0u) {
+        if (a->limbs[i - 1u] != 0u) {
+            sticky = 1ULL;
+            break;
+        }
+        i--;
+    }
+    mant |= sticky;
     res = ldexp((double)mant, -got);
     if (res >= 1.0) {
         res *= 0.5;
