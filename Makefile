@@ -17,7 +17,26 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all test test-long test-params interop bench dudect fuzz fuzz-fast diff-verify san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all help test test-long test-params interop bench dudect fuzz fuzz-fast diff-verify example docs docs-check san san-long cov-run cov-run-fast audit audit-fast clean
+
+help:
+	@echo "Falcon C99 targets:"
+	@echo "  make test         Run 9 fast unit test suites (2,743 assertions)"
+	@echo "  make test-long    Run extended Falcon-512/1024 keygen statistics"
+	@echo "  make san          Run fast suite under ASan + UBSan"
+	@echo "  make san-long     Run extended keygen suite under ASan + UBSan"
+	@echo "  make test-params  Test reduced degrees logn=3..8 (FALCON_TEST_PARAMS)"
+	@echo "  make interop      Round-3 KATs (200/200 byte-exact) + ref interop"
+	@echo "  make example      Build and run examples/falcon_example.c"
+	@echo "  make audit        Full audit (tokens, symbols, strict callers, gcov, trace)"
+	@echo "  make audit-fast   Fast CI audit (scaled long tests under coverage)"
+	@echo "  make bench        Same-machine benchmarks vs refs/falcon-impl"
+	@echo "  make dudect       Welch t-test timing checks (x86-64, pinned core 0)"
+	@echo "  make diff-verify  400,000 mutated sigs vs refs/falcon-impl"
+	@echo "  make fuzz-fast    800,000 ASan+UBSan fuzz execs (CI)"
+	@echo "  make fuzz         80,000,000 ASan+UBSan fuzz execs (parallel)"
+	@echo "  make docs         Regenerate docs/data/results.json and docs/images/"
+	@echo "  make docs-check   Offline validation of links, numbers, tokens, fences"
 
 all: $(TEST_BINS) $(LONG_BINS)
 
@@ -77,6 +96,18 @@ dudect: tests/dudect.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_D
 fuzz-fast: tools/fuzz_falcon.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) $(SANFLAGS) -O2 tools/fuzz_falcon.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/fuzz_falcon_san
 	./$(BUILD_DIR)/fuzz_falcon_san 100000 0xD1B54A32D192ED03
+
+example: examples/falcon_example.c $(SRC) include/falcon.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -Iinclude examples/falcon_example.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/falcon_example
+	./$(BUILD_DIR)/falcon_example
+
+docs: tools/collect_results.py tools/test_collect_results.py tools/make_figures.py
+	python3 tools/test_collect_results.py
+	python3 tools/collect_results.py
+	python3 tools/make_figures.py
+
+docs-check: tools/check_docs.py docs/data/results.json
+	python3 tools/check_docs.py
 
 fuzz: tools/fuzz_falcon.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) $(SANFLAGS) -O2 tools/fuzz_falcon.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/fuzz_falcon_san

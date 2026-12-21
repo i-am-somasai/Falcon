@@ -34,6 +34,12 @@ jobs:
       - name: Run bidirectional reference interop and 200/200 byte-exact KATs
         run: make interop
 
+      - name: Build and run public-API example
+        run: make example
+
+      - name: Run offline documentation checks
+        run: make docs-check
+
       - name: Run repository audit (fast CI variant)
         run: make audit-fast
 

@@ -17,7 +17,7 @@ for d in include src tests tools; do
 done
 
 if [ ${#TARGETS[@]} -gt 0 ]; then
-    MATCHES=$(grep -rniE --exclude="audit.sh" "$PATTERN" "${TARGETS[@]}" || true)
+    MATCHES=$(grep -rniE --exclude="audit.sh" --exclude="check_docs.py" "$PATTERN" "${TARGETS[@]}" || true)
     if [ -n "$MATCHES" ]; then
         echo "FAIL: Forbidden token(s) found:"
         echo "$MATCHES"
