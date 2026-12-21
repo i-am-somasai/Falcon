@@ -47,7 +47,20 @@ Every module maps directly to algorithms in `docs/SPEC_NOTES.md` (verified autom
 
 ## Results Summary
 
-- **Unit & sanitizer tests:** `2,707/2,707` fast tests pass (`make test`, `make san` ASan+UBSan, `valgrind` 0 errors / 0 leaks); `72/72` reduced-degree tests (`make test-params`, `logn = 3..8`).
+- **Unit & sanitizer tests:** `2,743/2,743` fast test assertions pass across 9 binaries (`make test`, `make san` ASan+UBSan, `valgrind` 0 errors / 0 leaks; see [01_test.txt](docs/evidence/clean_clone/01_test.txt)); `72/72` reduced-degree tests (`make test-params`, `logn = 3..8`).
+
+| Test Binary | Passed | Failed |
+|---|---:|---:|
+| `test_bigint_keygen` | `166` | `0` |
+| `test_codec_api` | `148` | `0` |
+| `test_ffldl` | `91` | `0` |
+| `test_fft` | `50` | `0` |
+| `test_gauss` | `52` | `0` |
+| `test_rns` | `56` | `0` |
+| `test_shake_prng_drbg` | `52` | `0` |
+| `test_sign` | `2,088` | `0` |
+| `test_zq` | `40` | `0` |
+| **Total (`make test`)** | **`2,743`** | **`0`** |
 - **Round-3 KATs (`make interop`):**
   - `falcon512-KAT.rsp`: **100/100 verified** (`pk` recomputed, `G` recomputed, exact `f*G - g*F = q` & ranges), **100/100 byte-exact `sm`**
   - `falcon1024-KAT.rsp`: **100/100 verified**, **100/100 byte-exact `sm`**

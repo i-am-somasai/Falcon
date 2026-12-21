@@ -13,12 +13,12 @@ Last updated: 2026-12-21 (Release fix pass complete — verified in clean clone)
 | 4 | `gauss` samplers (`BaseSampler`, `ApproxExp`, `BerExp`, `SamplerZ`) | **DONE (approved + addendum)** | **PASS (100.00% cov)** | 47/47 tests; 3,072/3,072 traces; CT asm check passes |
 | 5a | `bigint` (base-`2^31`, binary GCD) + Stage-1 schoolbook `keygen` (`n=8..64`) | **DONE (approved + cleanup `1a1acdc`)** | **PASS (99.65% cov)** | 136/136 tests; bit-exact `to_double`; 340 exact keys (`n=8..64`) |
 | 5b | RNS/NTT bigint poly mul & field norm, cross-checked vs Stage-1 oracle | **DONE (approved + addendum `3d777d7`)** | **PASS (99.27% cov)** | `logn=7..10` oracle, `sample_fg` stats, `test-long` split |
-| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
-| 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
-| 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (approved + cleanup `14384c2`)** | **PASS (99.51% cov)** | 220/220 `falcon.py` sigs; cross-key reject; 5 unused removed |
-| 8 | `verify` + `codec` + public API | **DONE (approved + cleanup `cad283b`)** | **PASS (99.16% cov, strict)** | 200/200 KATs NTRU eq; scratch align; `test-params` CI |
-| 9 | KAT harness + reference interop | **DONE (approved `74d06e4`)** | **PASS (99.16% cov, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
-| 10 (A–D) | Cleanup, benchmarks, `dudect`, fuzzing (`80M`), diff-verify (`400k`) | **DONE (`c721a88`..`f8be0c5`)** | **PASS (99.50% cov, strict)** | Fixed `trim_i8_decode` leak; 0 crashes; 0 diff disagree |
+| 5c | `n=512` & `n=1024` keygen with scratch canaries & §4.4.3 stats | **DONE (approved + cleanup `ff2dabb`)** | **PASS (99.58% cov at that commit)** | 60×512 & 30×1024 exact; 40k filter breakdown; `rns.c` 100.00% |
+| 6 | `ffldl` tree | **DONE (approved + addendum `5717752`)** | **PASS (99.60% cov at that commit)** | Independent schoolbook Gram oracle; `audit-fast` 22.1 s vs 427 s |
+| 7 | `ffsampling` + `sign` + `verify_raw` | **DONE (approved + cleanup `14384c2`)** | **PASS (99.51% cov at that commit)** | 220/220 `falcon.py` sigs; cross-key reject; 5 unused removed |
+| 8 | `verify` + `codec` + public API | **DONE (approved + cleanup `cad283b`)** | **PASS (99.16% cov at that commit, strict)** | 200/200 KATs NTRU eq; scratch align; `test-params` CI |
+| 9 | KAT harness + reference interop | **DONE (approved `74d06e4`)** | **PASS (99.16% cov at that commit, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
+| 10 (A–D) | Cleanup, benchmarks, `dudect`, fuzzing (`80M`), diff-verify (`400k`) | **DONE (`c721a88`..`f8be0c5`)** | **PASS (99.50% cov at that commit, strict)** | Fixed `trim_i8_decode` leak; 0 crashes; 0 diff disagree |
 | 11 (E–F) | Docs, `trace_check.py`, clean-clone DoD, `FINAL_REPORT.md` | **DONE (`322565b`, `c96f3a2`)** | **PASS (99.67% cov, 38/38 trace)** | Polish A–E + release fix pass verified in clean clone |
 
 ## Approved Decisions
@@ -45,7 +45,7 @@ Last updated: 2026-12-21 (Release fix pass complete — verified in clean clone)
 9. `refs/falcon-impl/rng.c:369` omits `+ p->ptr` in `prng_get_bytes` (unused by ref signer); our implementation indexes properly.
 
 ## Audit Enforcement Milestones
-- `AUDIT_STRICT_CALLERS=1` **enabled and passing** at the end of **Phase 8** (129/129 declared functions defined, zero pending callers, 7 justified entries in `tools/test_hooks.txt`). Must also pass in the **Phase 11 final audit**.
+- `AUDIT_STRICT_CALLERS=1` **enabled and passing** at the end of **Phase 8** (129/129 declared functions defined at that commit, zero pending callers, 7 justified entries in `tools/test_hooks.txt`). Current clean-clone totals (`0e850e1`): `130/130` defined, `2381/2389 (99.67%)` line coverage.
 
 ## Next Step
 
@@ -85,15 +85,15 @@ All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`
 - Verified exact `f*G - g*F = q` and coefficient ranges on all 200/200 KAT secret keys (`test_codec_api`: 139/139).
 - Documented 8-byte `scratch` alignment and decode-only `cc=10` format in `include/falcon.h`; all 8 `src/falcon.c` entry points reject offsets `1..7` with `FALCON_ERR_BADARG` under UBSan.
 - Added `tests/params_api_test.c` (`logn=3..8`, `-DFALCON_TEST_PARAMS`, 72/72 `-O2` + ASan/UBSan) wired to `make test-params` and a separate CI job in `.github/workflows/ci.yml`.
-- Defaulted `AUDIT_STRICT_CALLERS` to `1` in `tools/audit.sh` (`make audit-fast`: 2363/2383 = 99.16%).
+- Defaulted `AUDIT_STRICT_CALLERS` to `1` in `tools/audit.sh` (`make audit-fast`: 2363/2383 = 99.16% at that commit).
 
 ## Phase 8 Log
 - Implemented `src/codec.c`: public key (`0x00+logn`, 14-bit BE `h_i < q`, `897/1793 B`), secret key (`0x50+logn`, trimmed `f,g` + 8-bit `F`, forbids `-2^(b-1)` and `-128`, recomputes `G` and checks `f` invertible, `1281/2305 B`), Alg. 17/18 compressed signatures (`0x30+logn`, `666/1280 B`), optional `cc=10` uncompressed 12-bit signed signatures (`0x50+logn`, forbids `-2048`, `809/1577 B`), and NIST signed-message framing (`esig_len` BE + 40 B nonce + `msg` + `0x20+logn` + minimal Golomb-Rice `s2`).
 - Implemented `src/falcon.c` & updated `include/falcon.h`: `falcon_get_params` (`FALCON_TEST_PARAMS` off by default; verified clean build with `-DFALCON_TEST_PARAMS`), `falcon_keygen`, `falcon_pk_from_sk`, `falcon_expand_sk`, `falcon_sign`, `falcon_sign_expanded_api`, `falcon_verify`, `falcon_nist_sign`, `falcon_nist_open` (zero heap allocation, caller-provided scratch buffers, `falcon_memzero` on secret buffers).
 - Updated `tools/test_hooks.txt` (7 entries total, each with one-line justification; added `falcon_uncomp_encode` and `falcon_sig_encode_uncomp`).
 - Wrote `tests/test_codec_api.c` (138/138 passed): size/param checks, pk/sk/comp/uncomp/NIST round-trips, named malformed-input suite (wrong header, wrong logn, truncation, trailing bytes, nonzero padding byte, true partial-byte padding bit, negative zero, unary run past end, `|s_i| > 2047`, uncompressed `-2048`, `h_i >= q`, forbidden sk minima `-32` in `f`/`g` and `-128` in `F`, non-invertible `f`, bad `esig_len`/header/body, NULL/bad-header/tiny-scratch API errors), end-to-end public API at 512/1024, and full Round-3 KAT verification (**100/100** `falcon512-KAT.rsp` + **100/100** `falcon1024-KAT.rsp` — pk recomputed from sk, G recomputed, sm opened, 1-bit tamper rejected).
-- `make test` & `make san` (ASan+UBSan): **2,706/2,706 passed**.
-- `AUDIT_STRICT_CALLERS=1 make audit-fast`: **PASS** — **2356/2376 (99.16%)** (`codec.c` 97.14%, `falcon.c` 99.09%, 10/14 files at 100.00%, zero 0% functions), 129/129 defined, 0 forbidden tokens, 0 skipped tests, 0 pending callers.
+- `make test` & `make san` (ASan+UBSan): **2,706/2,706 passed (at that commit)**.
+- `AUDIT_STRICT_CALLERS=1 make audit-fast`: **PASS** — **2356/2376 (99.16% at that commit)** (`codec.c` 97.14%, `falcon.c` 99.09%, 10/14 files at 100.00%, zero 0% functions), 129/129 defined (at that commit), 0 forbidden tokens, 0 skipped tests, 0 pending callers.
 
 ## Phase 7 Log
 - Added `tools/gen_sign_oracle.py` generating `tests/sign_oracle_vectors.h` (`HashToPoint` for `n=8,16,64,512,1024`; `ffSampling` exact `z0,z1` at `n=8,16,64` driven by identical SHAKE256→ChaCha20 byte stream) and `tools/verify_with_falcon_py.py`.
@@ -101,12 +101,12 @@ All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`
 - Implemented `src/sign.c`: `falcon_hash_to_point`, `falcon_ffsampling`, `falcon_sig_compress_bytes`, `falcon_sign_expanded`, `falcon_sign_dyn`, `falcon_verify_raw` (zero heap, `|s_i| > 2047` narrowing guard, overflow-safe `uint64_t` norm check, Alg. 17 Golomb-Rice length resample).
 - `tests/test_sign.c`: **2,082/2,082 passed** — exact `HashToPoint` & `ffSampling` vs `falcon.py`, valid/tampered sign/verify across `n=8..1024`, distinct nonces on repeat sign, resample triggers (`norm_resamples=2`, `comp_resamples=23`), 1,000-sig Falcon-512 stats (`mean ||s||^2 = 28,131,765` vs `28,127,873`; `std(s2) = 165.7599` vs `165.7366`).
 - Independent `falcon.py` verification: **5/5** C signatures (`n=8, 16, 64, 512, 1024`) verified including `encoding.compress` fit.
-- `make test` & `make san`: **2,558/2,558 passed**.
+- `make test` & `make san`: **2,558/2,558 passed (at that commit)**.
 - `make audit-fast`: **PASS** — **1872/1881 (99.52%)** (`sign.c` 98.67%, 9/11 files at 100.00%), 112/112 defined, 11 pending callers (6 Phase 8 + 5 helpers to clean up before `AUDIT_STRICT_CALLERS=1`).
 
 ## Phase 6 Addendum Log (`5717752`)
 - Added independent schoolbook integer Gram matrix oracle `schoolbook_gram_i8` in `tests/test_ffldl.c` (zero shared code with `ffldl_gram` / `ffldl_build` / `fft_ldl_mv`).
-- Added `make audit-fast` (`AUDIT_FAST=1`, `-DFALCON_LONG_FAST` scaled long tests) for CI: **22.1 s** vs **427 s** full `make audit` (~19× faster, identical **99.60%** coverage).
+- Added `make audit-fast` (`AUDIT_FAST=1`, `-DFALCON_LONG_FAST` scaled long tests) for CI: **22.1 s** vs **427 s** full `make audit` (~19× faster, identical **99.60%** coverage at that commit).
 - Updated `AUDIT_STRICT_CALLERS=1` milestone to end of **Phase 8**.
 
 ## Phase 6 Log
@@ -114,7 +114,7 @@ All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`
 - Wrote `tests/test_ffldl.c` first: `treesize == (logn+1)*2^logn` (`logn=0..10`), Gram determinant `G00*G11 - |G01|^2 == q^2`, `falcon.py` oracle cross-checks at `n=8, 16, 64` with tolerances tightened to ~17–40× observed max error, `normalize` edge/error checks (`0`, `-1`, `NaN`), `expand_sk` non-invertible rejection and bit-exact match vs full-basis build, and real Falcon-512 / Falcon-1024 keys verifying `G = B*B^*` tree reconstruction (`recon_rel <= 7.88e-16`) and every leaf `sigma` inside `[sigma_min, sigma_max]`.
 - Implemented `src/ffldl.c` (`falcon_ffldl_treesize`, `falcon_ffldl_gram`, `falcon_ffldl_build`, `falcon_ffldl_normalize`, `falcon_ffldl_expand_sk`; leaf stores `sigma / sqrt(d)` per Q2).
 - `make test` & `make san`: `test_ffldl` **91/91 passed**; all fast tests pass cleanly.
-- `make audit`: **PASS** — **1724/1731 (99.60%)** (9/10 files at **100.00%**, including `ffldl.c` 69/69 lines & 14/14 branches; `keygen.c` 98.04%), 106/106 declared functions defined, 18 pending callers (down from 21), 0 forbidden tokens, 0 skipped tests.
+- `make audit`: **PASS** — **1724/1731 (99.60% at that commit)** (9/10 files at **100.00%**, including `ffldl.c` 69/69 lines & 14/14 branches; `keygen.c` 98.04%), 106/106 declared functions defined (at that commit), 18 pending callers (down from 21), 0 forbidden tokens, 0 skipped tests.
 
 ## Phase 5 Cleanup Log (`ff2dabb`)
 - Added `FALCON_REDUCE_MAX_ITERS = 512` returning `FALCON_ERR_INTERNAL` (tested with `n=2, F=2^17360, f=3`) and equal-bitlen step test (`eq_bitlen_steps`: 1 in 60 Falcon-512 keys, 3 in 30 Falcon-1024 keys).
@@ -122,7 +122,7 @@ All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`
 - Expanded `long_keygen_5c.c` to **60 keys at `n=512`** and **30 keys at `n=1024`** with per-depth mean ± std (depth-10 `max f,g = 6275.60 ± 19.32` vs `2 * 3137.87 = 6275.74`; noted spec's `6307.52` discrepancy in `docs/DESIGN.md`).
 - Removed 5 provably unreachable internal `mcap = k + 2` guards from `src/rns.c` (documented invariant); `rns.c` now **100.00%**.
 - Created `docs/DESIGN.md` and updated `README.md` with keygen scratch/timing limits.
-- `make audit`: **PASS** — **1655/1662 (99.58%)**.
+- `make audit`: **PASS** — **1655/1662 (99.58% at that commit)**.
 
 ## Phase 5c Log
 - Generalized `src/keygen.c` to `logn = 0..10` with zero heap allocation: added `FALCON_KEYGEN_SCRATCH_SIZE(logn)` (`512 KiB + n * 1024`), §4.4.3 `depth_limb_cap` table (`CAPS[11]`), scratch-allocated `falcon_bi` descriptor arena and `ftmp`/`eqtmp`/`ztmp` (< 256 B stack/frame), and tightened `Reduce` break guard to `new_max > max_FG` (per 5b addendum mutation finding).
