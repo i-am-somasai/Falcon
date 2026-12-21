@@ -1,6 +1,6 @@
 # Falcon Specification Notes
 
-Source of truth: **Falcon v1.2 — 01/10/2020** (`refs/falcon.pdf`, 67 pages; text extracted to `docs/falcon.txt`).
+Source of truth: **Falcon v1.2 — 01/10/2020** (`refs/falcon.pdf`, 67 pages; fetched via `tools/fetch_refs.sh`, optionally extracted to gitignored `docs/falcon.txt` with `pdftotext`).
 Supplementary official sources from `https://falcon-sign.info/`:
 - `refs/falcon-round3/` (NIST Round 3 package: `KAT/`, `Reference_Implementation/`, `Supporting_Documentation/additional/parameters.py`, `test-vector-sampler-falcon{512,1024}.txt`)
 - `refs/falcon-impl/Falcon-impl-20211101/` (updated reference C implementation with the 2021-11-01 `shake256_init_prng_*` fix)

@@ -1,4 +1,8 @@
+# Local reference artifacts (fetched via tools/fetch_refs.sh)
 refs/
+docs/falcon.txt
+
+# Build and coverage outputs
 build/
 *.o
 *.a
@@ -6,8 +10,16 @@ build/
 *.gcda
 *.gcno
 *.gcov
-refs/
-build/
-*.gcda
-*.gcno
-*.gcov
+gmon.out
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / OS temporary files
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

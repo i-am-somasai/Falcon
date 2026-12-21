@@ -68,4 +68,15 @@ else
     echo "Verified falcon.py commit: $actual_commit"
 fi
 
+if command -v pdftotext >/dev/null 2>&1; then
+    if [ ! -f "$ROOT/docs/falcon.txt" ]; then
+        echo "Extracting refs/falcon.pdf -> docs/falcon.txt"
+        pdftotext "$REFS_DIR/falcon.pdf" "$ROOT/docs/falcon.txt"
+    else
+        echo "Already present: docs/falcon.txt"
+    fi
+else
+    echo "NOTE: pdftotext not found; skipping optional extraction of refs/falcon.pdf -> docs/falcon.txt"
+fi
+
 echo "All Falcon reference sources are ready in $REFS_DIR"
