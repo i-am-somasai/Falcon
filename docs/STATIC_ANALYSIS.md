@@ -1,6 +1,6 @@
 # Static Analysis & Coverage Justifications
 
-Date: 2026-12-20
+Date: 2026-12-21
 Compiler: `gcc (GCC) 16.2.0`
 CPU: `AMD Ryzen 5 5500U with Radeon Graphics`
 
@@ -33,16 +33,13 @@ Result: **0 findings** across all 14 source files.
 | `cppcheck` | Not installed |
 | `clang` / `clang-tidy` | Not installed |
 | `afl-fuzz` / `afl-cc` | Not installed |
-| `valgrind` | Installed — results saved in [stage_a_valgrind.txt](evidence/stage_a_valgrind.txt) |
+| `valgrind` | Installed — results saved in [clean_clone/11_valgrind.txt](evidence/clean_clone/11_valgrind.txt) |
 
 ## Remaining Uncovered Lines in `src/`
 
-`src/aes256_ctr_drbg.c`, `src/codec.c`, `src/ffldl.c`, `src/fft.c`, `src/gauss.c`, `src/prng.c`, `src/rns.c`, `src/shake256.c`, `src/sign.c`, `src/verify.c`, and `src/zq.c` are all at **100.00%** line coverage (11/14 files).
+`src/aes256_ctr_drbg.c`, `src/bigint.c`, `src/codec.c`, `src/ffldl.c`, `src/fft.c`, `src/gauss.c`, `src/prng.c`, `src/rns.c`, `src/shake256.c`, `src/sign.c`, `src/verify.c`, and `src/zq.c` are all at **100.00%** line coverage (**12/14 files**).
 
-Only 9 defensive/symmetry lines remain uncovered across 4 files (`2378/2387 = 99.62%`):
-
-### `src/bigint.c` (318/319 = 99.69%)
-- Line `243`: `bz++;` — skips trailing zero limbs in operand `b` of `falcon_bi_mul` (symmetry guard; shifted Babai factors are always passed as operand `a`).
+Only **8 defensive lines** remain uncovered across **2 files** (`2381/2389 = 99.67%`):
 
 ### `src/falcon.c` (224/226 = 99.12%)
 - Line `198`: `falcon_memzero(esk, sizeof(*esk));` — defensive wipe if `falcon_ffldl_expand_sk` fails after `falcon_sk_decode` has already succeeded and verified `f` is invertible mod `q` (mathematically unreachable for valid secret keys; retained as defense-in-depth).
@@ -50,5 +47,5 @@ Only 9 defensive/symmetry lines remain uncovered across 4 files (`2378/2387 = 99
 
 ### `src/keygen.c` (354/360 = 98.33%)
 - Line `272`: `return FALCON_ERR_SIZE;` — RNS limb capacity guard inside `falcon_keygen_reduce`; unreachable under `CAPS[11]` sizing unless a degenerate huge intermediate occurs.
-- Lines `408, 411, 439, 451`: `return FALCON_ERR_SIZE;` — internal `ntrusolve_rec` field-norm / lift RNS scratch checks; `ntrusolve_rec` entry check and `falcon_keygen_ntrusolve`/`ntrugen` scratch sweep (`test_scratch_size_sweep`) reject undersized buffers cleanly with `FALCON_ERR_SIZE`.
+- Lines `408, 411, 439, 451`: `return FALCON_ERR_SIZE;` — internal `ntrusolve_rec` field-norm and lift RNS scratch checks. Across the `logn = 3..6` scratch sweep (`test_scratch_size_sweep`, returning only `FALCON_ERR_SIZE` or `FALCON_OK`), undersized buffers are caught earlier by `ntrusolve_rec`'s entry check (`bs_cap < need`), and for small-coefficient inputs the RNS `field_norm` and lift products fit inside the `2 * n * F[0].cap` space already reserved by `need`. These four checks remain defense-in-depth guards if an extreme intermediate ever exceeds the reserved arena.
 - Line `511`: `return FALCON_ERR_INTERNAL;` — defensive failure if `bF[i]`/`bG[i]` exceed 1 limb after `Reduce`.

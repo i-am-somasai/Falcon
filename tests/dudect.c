@@ -11,6 +11,14 @@
  *   - Mandatory controls: positive (early-exit compare, must give |t| > 10)
  *     and negative (random-vs-random on BaseSampler, must give |t| < 4.5)
  */
+#if !defined(__x86_64__) && !defined(_M_X64)
+#include <stdio.h>
+int main(void)
+{
+    fprintf(stderr, "dudect requires x86-64 (rdtsc/rdtscp/lfence)\n");
+    return 1;
+}
+#else
 #define _POSIX_C_SOURCE 200809L
 #include "falcon_internal.h"
 #include <math.h>
@@ -362,3 +370,4 @@ int main(void)
     printf("sink=%llu\n", (unsigned long long)g_sink);
     return fail;
 }
+#endif /* x86-64 */

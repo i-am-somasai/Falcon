@@ -1,0 +1,8 @@
+commit: fae18c4e68fd85bb1c01f44d343923a790980c58
+status: M Makefile |  M README.md |  M docs/PROGRESS.md |  M docs/STATIC_ANALYSIS.md |  M docs/TRACEABILITY.md |  M src/codec.c |  M tests/dudect.c |  M tests/test_bigint_keygen.c |  M tools/trace_check.py | ?? docs/evidence/dudect/sensitivity_branchy_decode.txt | ?? docs/evidence/dudect/sensitivity_early_exit_encode.txt
+compiler: gcc (GCC) 16.2.0
+experiment: reintroduce early-exit trim_i8_encode (same-addr fc/gc/Fc; class 0 triggers early exit at coeff 0)
+date: 2026-12-21T09:21:52.412367+05:30
+  sensitivity_early_exit_trim_i8_encode run 1 (N=1000000): max|t| = 432812.643 [FLAGGED]
+  sensitivity_early_exit_trim_i8_encode run 2 (N=1000000): max|t| = 392004.840 [FLAGGED]
+  sensitivity_early_exit_trim_i8_encode run 3 (N=1000000): max|t| = 411131.794 [FLAGGED]

@@ -1,0 +1,8 @@
+commit: fae18c4e68fd85bb1c01f44d343923a790980c58
+status: M Makefile |  M README.md |  M docs/PROGRESS.md |  M docs/STATIC_ANALYSIS.md |  M docs/TRACEABILITY.md |  M src/codec.c |  M tests/dudect.c |  M tests/test_bigint_keygen.c |  M tools/trace_check.py | ?? docs/evidence/dudect/sensitivity_branchy_decode.txt
+compiler: gcc (GCC) 16.2.0
+experiment: reintroduce old branchy trim_i8_decode (same-addr skc, valid Falcon-512 keys)
+date: 2026-12-21T09:21:46.911488+05:30
+  sensitivity_branchy_trim_i8_decode run 1 (N=1000000): max|t| =    109.726 [FLAGGED]
+  sensitivity_branchy_trim_i8_decode run 2 (N=1000000): max|t| =    123.203 [FLAGGED]
+  sensitivity_branchy_trim_i8_decode run 3 (N=1000000): max|t| =    126.050 [FLAGGED]

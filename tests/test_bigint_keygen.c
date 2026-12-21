@@ -926,43 +926,85 @@ static void test_alg6_ntrusolve_only(void)
     falcon_prng_wipe(&rng);
 }
 
-static void test_scratch_size_sweep(void)
+static void test_aux_complete_G_and_pk_only(void)
 {
-    static uint64_t full_sc[FALCON_KEYGEN_TMP_SIZE(3u) / 8u];
-    int8_t f[8], g[8], F[8], G[8], F2[8], G2[8];
-    uint16_t h[8];
-    size_t max_sz = FALCON_KEYGEN_TMP_SIZE(3u);
-    size_t sz;
-    int saw_err = 0, saw_ok = 0, bad_rc = 0;
+    static uint64_t scratch[FALCON_KEYGEN_TMP_SIZE(4u) / 8u];
+    int8_t f[16], g[16], F[16], G[16], G2[16];
+    uint16_t h[16], h2[16], ztmp[5u * 16u];
     falcon_prng rng;
     falcon_shake256_ctx sc;
+
+    falcon_shake256_init(&sc);
+    falcon_shake256_inject(&sc, (const uint8_t *)"aux-complete-g-pk", 17u);
+    falcon_shake256_flip(&sc);
+    falcon_prng_seed(&rng, &sc);
+    CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 4u, scratch, sizeof(scratch)) == FALCON_OK,
+          "aux complete_G/pk source key generated");
+    CHECK(falcon_keygen_complete_G(G2, f, g, F, 4u, ztmp) == FALCON_OK &&
+          memcmp(G, G2, 16u) == 0,
+          "aux complete_G matches NTRUGen G");
+    CHECK(falcon_keygen_pk_from_sk(h2, f, g, 4u, ztmp) == FALCON_OK &&
+          memcmp(h, h2, sizeof(h)) == 0,
+          "aux pk_from_sk matches NTRUGen h");
+    falcon_prng_wipe(&rng);
+}
+
+static void test_scratch_size_sweep(void)
+{
+    static uint64_t full_sc[FALCON_KEYGEN_TMP_SIZE(6u) / 8u];
+    int8_t f[64], g[64], F[64], G[64], F2[64], G2[64];
+    uint16_t h[64];
+    unsigned logn;
+    falcon_prng rng;
+    falcon_shake256_ctx sc;
+
+    /* Cover trailing zero limb bypass on operand b of falcon_bi_mul (bz++). */
+    {
+        uint32_t al[4] = { 0 }, bl[4] = { 0 }, dl[8] = { 0 };
+        falcon_bi a, b, d;
+        falcon_bi_init(&a, al, 4u);
+        falcon_bi_init(&b, bl, 4u);
+        falcon_bi_init(&d, dl, 8u);
+        falcon_bi_from_i64(&a, 7);
+        falcon_bi_from_i64(&b, 5);
+        CHECK(falcon_bi_lshift(&b, &b, 31u) == FALCON_OK &&
+              falcon_bi_mul(&d, &a, &b) == FALCON_OK &&
+              d.len == 2u && d.limbs[0] == 0u && d.limbs[1] == 35u,
+              "bi_mul handles trailing zero limb on operand b");
+    }
 
     falcon_shake256_init(&sc);
     falcon_shake256_inject(&sc, (const uint8_t *)"scratch-sweep-seed", 18u);
     falcon_shake256_flip(&sc);
     falcon_prng_seed(&rng, &sc);
-    CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, full_sc, sizeof(full_sc)) == FALCON_OK,
-          "sweep base key generated");
 
-    /* Sweep ntrusolve scratch size from 0..max_sz (stride 64 bytes + fine near transition). */
-    for (sz = 0u; sz <= max_sz; sz += 64u) {
-        int rc = falcon_keygen_ntrusolve(F2, G2, f, g, 3u, full_sc, sz);
-        if (rc == FALCON_ERR_SIZE) saw_err++;
-        else if (rc == FALCON_OK) saw_ok++;
-        else bad_rc++;
+    for (logn = 3u; logn <= 6u; logn++) {
+        size_t max_sz = FALCON_KEYGEN_TMP_SIZE(logn);
+        size_t stride = (logn <= 4u) ? 64u : 512u;
+        size_t sz;
+        int saw_err = 0, saw_ok = 0, bad_rc = 0;
+
+        CHECK(falcon_keygen_ntrugen(&rng, f, g, F, G, h, logn, full_sc, max_sz) == FALCON_OK,
+              "sweep base key generated");
+
+        /* Sweep ntrusolve scratch size from 0..max_sz; must only return ERR_SIZE or OK. */
+        for (sz = 0u; sz <= max_sz; sz += stride) {
+            int rc = falcon_keygen_ntrusolve(F2, G2, f, g, logn, full_sc, sz);
+            if (rc == FALCON_ERR_SIZE) saw_err++;
+            else if (rc == FALCON_OK) saw_ok++;
+            else bad_rc++;
+        }
+        /* Fine 8-byte sweep around low header/arena boundaries. */
+        for (sz = 0u; sz < 4096u; sz += 8u) {
+            int rc = falcon_keygen_ntrusolve(F2, G2, f, g, logn, full_sc, sz);
+            if (rc != FALCON_ERR_SIZE && rc != FALCON_OK) bad_rc++;
+        }
+        if (falcon_keygen_ntrugen(&rng, f, g, F, G, h, logn, full_sc, 1024u) != FALCON_ERR_SIZE) {
+            bad_rc++;
+        }
+        CHECK(saw_err > 0 && saw_ok > 0 && bad_rc == 0,
+              "ntrusolve scratch sweep logn 3..6 returns only FALCON_ERR_SIZE or FALCON_OK");
     }
-    /* Fine 8-byte sweep around the top-level ntrusolve threshold and ntrugen check. */
-    for (sz = 0u; sz < 4096u; sz += 8u) {
-        int rc = falcon_keygen_ntrusolve(F2, G2, f, g, 3u, full_sc, sz);
-        if (rc != FALCON_ERR_SIZE && rc != FALCON_OK) bad_rc++;
-    }
-    {
-        /* Confirm ntrugen returns FALCON_ERR_SIZE cleanly when scratch is undersized. */
-        int rc_ng = falcon_keygen_ntrugen(&rng, f, g, F, G, h, 3u, full_sc, 1024u);
-        CHECK(rc_ng == FALCON_ERR_SIZE, "ntrugen returns FALCON_ERR_SIZE on undersized scratch");
-    }
-    CHECK(saw_err > 0 && saw_ok > 0 && bad_rc == 0,
-          "ntrusolve scratch sweep returns only FALCON_ERR_SIZE or FALCON_OK");
     falcon_prng_wipe(&rng);
 }
 
@@ -980,6 +1022,7 @@ int main(void)
     test_ntrugen_fast_and_restarts();
     test_alg5_ntrugen_only();
     test_alg6_ntrusolve_only();
+    test_aux_complete_G_and_pk_only();
     test_scratch_size_sweep();
 
     printf("test_bigint_keygen: %d passed, %d failed\n", g_pass, g_fail);

@@ -23,7 +23,7 @@ Generated and body-verified by `tools/trace_check.py` (wired into `make audit`).
 | Algorithm 17: Compress | §3.11.2, p. 47 | `falcon_comp_encode` ([codec.c:182](../src/codec.c#L182)) | `test_alg17_compress_only` ([test_codec_api.c:602](../tests/test_codec_api.c#L602)) | direct |
 | Algorithm 18: Decompress | §3.11.3, p. 48 | `falcon_comp_decode` ([codec.c:246](../src/codec.c#L246)) | `test_alg18_decompress_only` ([test_codec_api.c:616](../tests/test_codec_api.c#L616)) | direct |
 | Table 3.1: RCDT (2^72) | §3.9.3, p. 41 | `FALCON_RCDT` ([gauss.c:18](../src/gauss.c#L18)) | `test_table31_and_boundaries` ([test_gauss.c:104](../tests/test_gauss.c#L104)) | via falcon_base_sampler_from_bytes -> falcon_base_sampler_core |
-| Table 3.2: Sampler vectors | §3.9.3, p. 44 | `falcon_base_sampler_from_bytes` ([gauss.c:113](../src/gauss.c#L113)) | `test_table31_and_boundaries` ([test_gauss.c:104](../tests/test_gauss.c#L104)) | direct |
+| Table 3.2: Sampler vectors | §3.9.3, p. 44 | `falcon_base_sampler_from_bytes` ([gauss.c:113](../src/gauss.c#L113)) | `test_samplerz_table32` ([test_gauss.c:139](../tests/test_gauss.c#L139)) | via falcon_sampler_z_with_fn |
 | Table 3.3: Parameters (512/1024) | §3.13, p. 51 | `falcon_get_params` ([falcon.c:23](../src/falcon.c#L23)) | `test_sizes_and_params` ([test_codec_api.c:47](../tests/test_codec_api.c#L47)) | direct |
 | Aux: SHAKE256 / Keccak-f[1600] | §3.7, p. 30 | `falcon_shake256_oneshot` ([shake256.c:174](../src/shake256.c#L174)) | `test_shake256_kat` ([test_shake_prng_drbg.c:125](../tests/test_shake_prng_drbg.c#L125)) | direct |
 | Aux: ChaCha20 PRNG | §3.9.3 / rng.c | `falcon_prng_refill` ([prng.c:33](../src/prng.c#L33)) | `test_prng_refill_interleave` ([test_shake_prng_drbg.c:246](../tests/test_shake_prng_drbg.c#L246)) | direct |
@@ -35,7 +35,7 @@ Generated and body-verified by `tools/trace_check.py` (wired into `make audit`).
 | Aux: Gram matrix | §3.8.1, p. 33 | `falcon_ffldl_gram` ([ffldl.c:21](../src/ffldl.c#L21)) | `test_falcon_py_oracles` ([test_ffldl.c:262](../tests/test_ffldl.c#L262)) | direct |
 | Aux: Tree normalization | §3.8.1, p. 33 | `falcon_ffldl_normalize` ([ffldl.c:97](../src/ffldl.c#L97)) | `test_treesize_and_edge_cases` ([test_ffldl.c:166](../tests/test_ffldl.c#L166)) | direct |
 | Aux: Expand secret key / G | §3.8.1, p. 33 | `falcon_ffldl_expand_sk` ([ffldl.c:122](../src/ffldl.c#L122)) | `test_real_keys_512_1024` ([test_ffldl.c:279](../tests/test_ffldl.c#L279)) | direct |
-| Aux: Complete G / pk from sk | §3.8.2, p. 35 | `falcon_keygen_complete_G` ([keygen.c:549](../src/keygen.c#L549)) | `test_alg6_ntrusolve_only` ([test_bigint_keygen.c:905](../tests/test_bigint_keygen.c#L905)) | direct |
+| Aux: Complete G / pk from sk | §3.8.2, p. 35 | `falcon_keygen_complete_G` ([keygen.c:549](../src/keygen.c#L549)) | `test_aux_complete_G_and_pk_only` ([test_bigint_keygen.c:929](../tests/test_bigint_keygen.c#L929)) | direct |
 | Aux: Public API verify | §3.10, p. 45 | `falcon_verify` ([falcon.c:313](../src/falcon.c#L313)) | `test_public_api_end_to_end` ([test_codec_api.c:341](../tests/test_codec_api.c#L341)) | direct |
 | Encoding: Public key (0x00+logn) | §3.11.4, p. 49 | `falcon_pk_decode` ([codec.c:123](../src/codec.c#L123)) | `test_codec_roundtrip_and_malformed` ([test_codec_api.c:75](../tests/test_codec_api.c#L75)) | direct |
 | Encoding: Secret key (0x50+logn) | §3.11.5, p. 49 | `falcon_sk_decode` ([codec.c:155](../src/codec.c#L155)) | `test_codec_roundtrip_and_malformed` ([test_codec_api.c:75](../tests/test_codec_api.c#L75)) | direct |

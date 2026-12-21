@@ -1,6 +1,6 @@
 # Falcon Implementation Progress
 
-Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verification & push)
+Last updated: 2026-12-21 (Release fix pass complete — verified in clean clone)
 
 ## Phase Status
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verificat
 | 8 | `verify` + `codec` + public API | **DONE (approved + cleanup `cad283b`)** | **PASS (99.16% cov, strict)** | 200/200 KATs NTRU eq; scratch align; `test-params` CI |
 | 9 | KAT harness + reference interop | **DONE (approved `74d06e4`)** | **PASS (99.16% cov, strict)** | **200/200 byte-exact KAT `sm`**; 400/400 bidir + cross-keygen |
 | 10 (A–D) | Cleanup, benchmarks, `dudect`, fuzzing (`80M`), diff-verify (`400k`) | **DONE (`c721a88`..`f8be0c5`)** | **PASS (99.50% cov, strict)** | Fixed `trim_i8_decode` leak; 0 crashes; 0 diff disagree |
-| 11 (E–F) | Docs, `trace_check.py`, clean-clone DoD, `FINAL_REPORT.md` | **DONE** | **PASS (99.50% cov, 38/38 trace)** | Clean clone `322565b` passed all 10 targets |
+| 11 (E–F) | Docs, `trace_check.py`, clean-clone DoD, `FINAL_REPORT.md` | **DONE (`322565b`, `c96f3a2`)** | **PASS (99.67% cov, 38/38 trace)** | Polish A–E + release fix pass verified in clean clone |
 
 ## Approved Decisions
 
@@ -50,6 +50,15 @@ Last updated: 2026-12-20 (ALL STAGES A–F COMPLETE — ready for user verificat
 ## Next Step
 
 All phases (0–11 / Stages A–F) are complete and verified on a clean clone (`docs/evidence/clean_clone/`). Ready for user inspection and push. See [docs/FINAL_REPORT.md](FINAL_REPORT.md).
+
+## Polish Pass Logs (Groups A–E) & Release Fix Pass
+
+- **Group A (`89e82fa`):** FN-DSA/FIPS 206 status wording, unified `FALCON_KEYGEN_TMP_SIZE`, exact ref `FALCON_TMPSIZE_KEYGEN` scratch figures (`15,879 B` / `31,751 B`, ratios `66.0×` / `49.5×`), seeded non-coverage-guided fuzzer & x86-64 `gcc 16.2.0` CT asm scope, Acknowledgments & Licenses in `README.md`.
+- **Group B (`6b51b60`):** Body/wrapper-verified `tools/trace_check.py` (38/38 spec items) + dedicated Alg. 5/6/12/16/17/18 tests.
+- **Group C (`8fbed55`):** `FALCON_ERR_SIZE` propagation in `ntrusolve_rec`/`falcon_keygen_ntrusolve`, ASan scratch sweep (`logn = 3`), extracted `falcon_sign_check_and_norm` (`sign.c` **100.00%**).
+- **Group D (`92da403`):** CI jobs `clang-x86-64`, `arm64`, `libfuzzer` (`tools/fuzz_libfuzzer.c`), `static-analysis` (`cppcheck`, `clang-tidy`) — configured, pending CI.
+- **Group E (`8ddc88d`, `fae18c4`):** Branchless `trim_i8_encode` range check; fixed-address `tests/dudect.c` buffers eliminating `.bss` cache-set aliasing (`sk_encode_512_success`: `0.919–1.918`).
+- **Release Fix Pass:** `Makefile` `ifeq ($(origin CC),default)`, x86-64 guard in `tests/dudect.c`, `Table 3.2` mapped to 16-vector `test_samplerz_table32`, `Complete G` mapped to `test_aux_complete_G_and_pk_only`, `logn = 3..6` scratch sweep + `bz++` test (`bigint.c` **100.00%**, overall **`2381/2389 = 99.67%`**, **12/14 files at 100.00%**), `dudect` sensitivity tests (reintroduced branchy `trim_i8_decode` & early-exit `trim_i8_encode`, logged, reverted), full clean-clone re-run of ALL targets with provenance headers + `docs/EVIDENCE_MANIFEST.md`.
 
 ## Stage A–F Logs
 

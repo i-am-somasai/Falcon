@@ -56,7 +56,7 @@ Every module maps directly to algorithms in `docs/SPEC_NOTES.md` (verified autom
 - **Differential verification (`make diff-verify`):** **400,000 / 400,000 exact verdicts** (`0` disagreements) vs `refs/falcon-impl`.
 - **Fuzzing (`make fuzz`, ASan+UBSan):** **80,000,000 total executions** (`10,000,000` × 8 targets) using a **seeded, non-coverage-guided mutational fuzzer**, `0` crashes, `0` sanitizer errors, `0` property failures.
 - **Constant-time (`tools/check_ct_asm.sh`, `make dudect`):** `falcon_base_sampler_core` & `falcon_approx_exp` have zero conditional jumps in **x86-64 disassembly with `gcc 16.2.0`** at `-O2`/`-O3`; all strict `dudect` targets (`BaseSampler`, `ApproxExp`, `sk_encode`, `sk_decode` after branchless `trim_i8_decode` fix) pass `max|t| < 4.5` (`1M × 3` runs pinned to core 0).
-- **Audit (`make audit`):** `2372/2384` (**99.50%** `src/` line coverage, 10/14 files at 100.00%, zero 0% functions, zero forbidden tokens, `AUDIT_STRICT_CALLERS=1`, 38/38 spec traceability items verified).
+- **Audit (`make audit`):** `2381/2389` (**99.67%** `src/` line coverage, 12/14 files at 100.00%, zero 0% functions, zero forbidden tokens, `AUDIT_STRICT_CALLERS=1`, 38/38 body-verified spec traceability items).
 
 ### Benchmarks (AMD Ryzen 5 5500U, `gcc 16.2.0 -O2 -ffp-contract=off`)
 
