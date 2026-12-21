@@ -8,8 +8,8 @@ Generated and body-verified by `tools/trace_check.py` (wired into `make audit`).
 | Algorithm 2: mergefft | §3.6, p. 29 | `falcon_fft_merge` ([fft.c:113](../src/fft.c#L113)) | `test_fft_split_merge` ([test_fft.c:251](../tests/test_fft.c#L251)) | direct |
 | Algorithm 3: HashToPoint | §3.7, p. 31 | `falcon_hash_to_point` ([sign.c:10](../src/sign.c#L10)) | `test_hash_to_point_oracle` ([test_sign.c:49](../tests/test_sign.c#L49)) | direct |
 | Algorithm 4: Keygen | §3.8.1, p. 33 | `falcon_keygen` ([falcon.c:93](../src/falcon.c#L93)) | `test_public_api_end_to_end` ([test_codec_api.c:341](../tests/test_codec_api.c#L341)) | direct |
-| Algorithm 5: NTRUGen | §3.8.2, p. 34 | `falcon_keygen_ntrugen` ([keygen.c:583](../src/keygen.c#L583)) | `test_alg5_ntrugen_only` ([test_bigint_keygen.c:886](../tests/test_bigint_keygen.c#L886)) | direct |
-| Algorithm 6: NTRUSolve | §3.8.2, p. 35 | `falcon_keygen_ntrusolve` ([keygen.c:465](../src/keygen.c#L465)) | `test_alg6_ntrusolve_only` ([test_bigint_keygen.c:905](../tests/test_bigint_keygen.c#L905)) | direct |
+| Algorithm 5: NTRUGen | §3.8.2, p. 34 | `falcon_keygen_ntrugen` ([keygen.c:584](../src/keygen.c#L584)) | `test_alg5_ntrugen_only` ([test_bigint_keygen.c:886](../tests/test_bigint_keygen.c#L886)) | direct |
+| Algorithm 6: NTRUSolve | §3.8.2, p. 35 | `falcon_keygen_ntrusolve` ([keygen.c:466](../src/keygen.c#L466)) | `test_alg6_ntrusolve_only` ([test_bigint_keygen.c:905](../tests/test_bigint_keygen.c#L905)) | direct |
 | Algorithm 7: Reduce (Babai) | §3.8.2, p. 35 | `falcon_keygen_reduce` ([keygen.c:190](../src/keygen.c#L190)) | `test_intermediate_vectors` ([test_bigint_keygen.c:563](../tests/test_bigint_keygen.c#L563)) | direct |
 | Algorithm 8: LDL* | §3.8.3, p. 37 | `falcon_fft_ldl_mv` ([fft.c:255](../src/fft.c#L255)) | `test_fft_ldl_helpers` ([test_fft.c:468](../tests/test_fft.c#L468)) | direct |
 | Algorithm 9: ffLDL* | §3.8.3, p. 37 | `falcon_ffldl_build` ([ffldl.c:58](../src/ffldl.c#L58)) | `test_falcon_py_oracles` ([test_ffldl.c:262](../tests/test_ffldl.c#L262)) | direct |
@@ -35,8 +35,8 @@ Generated and body-verified by `tools/trace_check.py` (wired into `make audit`).
 | Aux: Gram matrix | §3.8.1, p. 33 | `falcon_ffldl_gram` ([ffldl.c:21](../src/ffldl.c#L21)) | `test_falcon_py_oracles` ([test_ffldl.c:262](../tests/test_ffldl.c#L262)) | direct |
 | Aux: Tree normalization | §3.8.1, p. 33 | `falcon_ffldl_normalize` ([ffldl.c:97](../src/ffldl.c#L97)) | `test_treesize_and_edge_cases` ([test_ffldl.c:166](../tests/test_ffldl.c#L166)) | direct |
 | Aux: Expand secret key / G | §3.8.1, p. 33 | `falcon_ffldl_expand_sk` ([ffldl.c:122](../src/ffldl.c#L122)) | `test_real_keys_512_1024` ([test_ffldl.c:279](../tests/test_ffldl.c#L279)) | direct |
-| Aux: Complete G / pk from sk | §3.8.2, p. 35 | `falcon_keygen_complete_G` ([keygen.c:549](../src/keygen.c#L549)) | `test_aux_complete_G_and_pk_only` ([test_bigint_keygen.c:929](../tests/test_bigint_keygen.c#L929)) | direct |
-| Aux: Public API verify | §3.10, p. 45 | `falcon_verify` ([falcon.c:313](../src/falcon.c#L313)) | `test_public_api_end_to_end` ([test_codec_api.c:341](../tests/test_codec_api.c#L341)) | direct |
+| Aux: Complete G / pk from sk | §3.8.2, p. 35 | `falcon_keygen_complete_G` ([keygen.c:550](../src/keygen.c#L550)) | `test_aux_complete_G_and_pk_only` ([test_bigint_keygen.c:929](../tests/test_bigint_keygen.c#L929)) | direct |
+| Aux: Public API verify | §3.10, p. 45 | `falcon_verify` ([falcon.c:317](../src/falcon.c#L317)) | `test_public_api_end_to_end` ([test_codec_api.c:341](../tests/test_codec_api.c#L341)) | direct |
 | Encoding: Public key (0x00+logn) | §3.11.4, p. 49 | `falcon_pk_decode` ([codec.c:123](../src/codec.c#L123)) | `test_codec_roundtrip_and_malformed` ([test_codec_api.c:75](../tests/test_codec_api.c#L75)) | direct |
 | Encoding: Secret key (0x50+logn) | §3.11.5, p. 49 | `falcon_sk_decode` ([codec.c:155](../src/codec.c#L155)) | `test_codec_roundtrip_and_malformed` ([test_codec_api.c:75](../tests/test_codec_api.c#L75)) | direct |
 | Encoding: Sig compressed (0x30+logn) | §3.11.3, p. 47 | `falcon_sig_decode` ([codec.c:411](../src/codec.c#L411)) | `test_codec_roundtrip_and_malformed` ([test_codec_api.c:75](../tests/test_codec_api.c#L75)) | direct |

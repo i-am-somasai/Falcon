@@ -355,7 +355,7 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
     size_t n = (size_t)1u << logn;
     size_t hn = n >> 1u;
     size_t lcap = depth_limb_cap(logn);
-    size_t i, off = 0u, doff = 0u;
+    size_t off = 0u, doff = 0u;
 
     if (logn == 0u) {
         falcon_bi *gcd_v, *u, *v;
@@ -385,6 +385,7 @@ static int ntrusolve_rec(falcon_bi *F, falcon_bi *G,
         size_t dneed = 4u * hn + 2u * n;
         size_t need = 4u * hn * sub_lcap + 2u * n * F[0].cap;
         falcon_bi *fn, *gn, *Fn, *Gn, *lift, *alt;
+        size_t i;
 
         if (dp_cap < dneed || bs_cap < need) {
             return FALCON_ERR_SIZE;

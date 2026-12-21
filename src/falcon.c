@@ -184,8 +184,11 @@ int falcon_expand_sk(falcon_expanded_sk *esk,
     if (sc_len < FALCON_EXPAND_TMP_SIZE(logn)) {
         return FALCON_ERR_SIZE;
     }
-    ftmp = (double *)scratch;
-    ztmp = (uint16_t *)(ftmp + 7u * p.n);
+    {
+        uint8_t *raw = (uint8_t *)scratch;
+        ftmp = (double *)scratch;
+        ztmp = (uint16_t *)(void *)(raw + 7u * p.n * sizeof(double));
+    }
     rc = falcon_sk_decode(esk->f, esk->g, esk->F, esk->G, logn, sk, sk_len, ztmp);
     if (rc != FALCON_OK) {
         falcon_memzero(esk, sizeof(*esk));
@@ -203,9 +206,10 @@ int falcon_expand_sk(falcon_expanded_sk *esk,
 static void split_sign_scratch(void *scratch, size_t n,
                                double **ftmp, int64_t **itmp, uint16_t **ztmp)
 {
+    uint8_t *raw = (uint8_t *)scratch;
     *ftmp = (double *)scratch;
-    *itmp = (int64_t *)(*ftmp + 16u * n);
-    *ztmp = (uint16_t *)(*itmp + 2u * n);
+    *itmp = (int64_t *)(void *)(raw + 16u * n * sizeof(double));
+    *ztmp = (uint16_t *)(void *)(raw + 16u * n * sizeof(double) + 2u * n * sizeof(int64_t));
 }
 
 int falcon_sign_expanded_api(uint8_t *sig, size_t *sig_len,

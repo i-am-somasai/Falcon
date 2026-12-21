@@ -174,10 +174,10 @@ void falcon_drbg_update(falcon_ctr_drbg *ctx, const uint8_t *provided_data)
 void falcon_drbg_init(falcon_ctr_drbg *ctx, const uint8_t entropy[48], const uint8_t *pers)
 {
     uint8_t seed_material[48];
-    unsigned i;
 
     memcpy(seed_material, entropy, 48u);
     if (pers != NULL) {
+        unsigned i;
         for (i = 0u; i < 48u; i++) {
             seed_material[i] ^= pers[i];
         }
