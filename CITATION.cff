@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you reference this educational Falcon v1.2 C99 implementation, please cite it as below."
+title: "Falcon v1.2 in Portable C99"
+version: "0.1.0"
+date-released: "2026-12-21"
+license: "MIT"
+repository-code: "https://github.com/i-am-somasai/Falcon"
+authors:
+  - alias: "i-am-somasai"

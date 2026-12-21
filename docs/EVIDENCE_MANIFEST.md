@@ -2,7 +2,7 @@
 
 Every release claim maps directly to a raw log file beginning with `git rev-parse HEAD`, `git status --porcelain`, compiler version, CPU model, governor, and timestamp.
 
-Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; compiler: `gcc (GCC) 16.2.0`; CPU: `AMD Ryzen 5 5500U with Radeon Graphics`).
+Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; compiler: `gcc (GCC) 16.2.0`; CPU: `AMD Ryzen 5 5500U with Radeon Graphics`). Library code in `src/` and `include/` is **byte-identical** to `0e850e1` (`git diff --stat 0e850e1..HEAD -- src include` is empty).
 
 | Claim | Raw Log File | Commit | Result |
 |---|---|---|---|
