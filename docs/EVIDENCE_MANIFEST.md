@@ -28,3 +28,16 @@ Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`
 | Historical: `sk_encode` transient spike (motivated branchless `trim_i8_encode`) | [dudect/polish_e_sk_encode_spike.txt](evidence/dudect/polish_e_sk_encode_spike.txt) | `92da403` | Historical (`5.86 / 6.90`) |
 | Historical: `.bss` cache-set aliasing spike (motivated fixed-address buffer) | [dudect/polish_e_sk_encode_bss_alias.txt](evidence/dudect/polish_e_sk_encode_bss_alias.txt) | `8ddc88d` | Historical (`4.53–14.87`) |
 | Historical: initial `trim_i8_decode` leak caught in Stage C | [dudect/stage_c_dudect.txt](evidence/dudect/stage_c_dudect.txt) | `5cfb08b` | Historical (`143.3–206.9`) |
+
+## Final Documentation & Repository Polish Verification
+
+Docs/tooling commit **`46cbe3f82e0c74f23a84c171b47c81a57241b9a5`** (library code in `src/` and `include/` remains byte-identical to `0e850e18002120420cfe0713d8ed572ce7b9c57f`; `git diff --stat 0e850e1..HEAD -- src include` is empty).
+
+- Local full `make audit` on `46cbe3f`: **PASS** (`5m31s`; `130/130` defined, strict callers PASS, `2381/2389 = 99.67%`, `12/14` files at `100.00%`, `38/38` traceability).
+- Fresh clean clone (`git clone --local --no-hardlinks --branch final-polish`, `gcc (GCC) 16.2.0`, `status:` empty) on `46cbe3f`:
+  - `tools/fetch_refs.sh`: **PASS** (SHA-256 verified all downloads; `falcon.py` commit `5145a818c9512b4a443507d3375e75dae3076af6` verified)
+  - `make test`: **PASS** (`28s`, all 9 unit test suites passed)
+  - `make interop`: **PASS** (`11s`, `200/200` byte-exact KAT `sm`, `400/400` bidirectional ref interop, `4/4` cross-keygen)
+  - `make audit-fast`: **PASS** (`30s`, `130/130` defined, `2381/2389 = 99.67%`, `38/38` traceability)
+  - `make docs-check`: **PASS** (`0s`, `24` markdown files verified)
+  - `make example`: **PASS** (`2s`, `sig_len=666 bytes`, tampered signature rejected `rc=-4`)
