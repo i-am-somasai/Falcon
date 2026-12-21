@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="165" viewBox="0 0 720 165" role="img" aria-label="FFT Half-Spectrum Layout">
+  <title>FFT Half-Spectrum Layout</title>
+  <desc>Memory layout of split real and imaginary halves inside double[n].</desc>
+  <rect width="720" height="165" fill="#ffffff"/>
+  <style>text{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;fill:#0f172a}</style>
+  <text x="360" y="26" text-anchor="middle" font-size="15" font-weight="700">FFT Half-Spectrum Layout in double f[n] (x^n + 1, conjugate symmetry)</text>
+  <rect x="40" y="55" width="320" height="58" fill="#dbeafe" stroke="#2563eb" stroke-width="2" rx="4"/>
+  <text x="200" y="80" text-anchor="middle" font-size="12" font-weight="700">f[0 .. n/2 - 1] = Re(f̂[0 .. n/2 - 1])</text>
+  <text x="200" y="99" text-anchor="middle" font-size="10" fill="#475569">n/2 IEEE-754 double values (8 bytes each)</text>
+  <rect x="360" y="55" width="320" height="58" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2" rx="4"/>
+  <text x="520" y="80" text-anchor="middle" font-size="12" font-weight="700">f[n/2 .. n - 1] = Im(f̂[0 .. n/2 - 1])</text>
+  <text x="520" y="99" text-anchor="middle" font-size="10" fill="#475569">conjugate halves implied by real polynomial</text>
+  <text x="360" y="140" text-anchor="middle" font-size="11" fill="#475569">Evaluated at odd powers of ζ = exp(iπ/n), bit-reversed order; zero heap allocation</text>
+</svg>

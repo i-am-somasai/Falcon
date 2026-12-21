@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="255" viewBox="0 0 760 255" role="img" aria-label="ffLDL Tree Layout">
+  <title>ffLDL Tree Layout</title>
+  <desc>Recursive pre-order flat array layout storing L10 internal nodes and normalized σ/√d leaves.</desc>
+  <rect width="760" height="255" fill="#ffffff"/>
+  <style>text{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;fill:#0f172a}</style>
+  <text x="380" y="26" text-anchor="middle" font-size="15" font-weight="700">ffLDL* Tree Layout (size = (logn + 1) · 2^logn doubles)</text>
+  <rect x="260" y="48" width="240" height="44" fill="#dbeafe" stroke="#2563eb" stroke-width="2" rx="4"/>
+  <text x="380" y="68" text-anchor="middle" font-size="12" font-weight="700">Root: L10[0 .. n-1] (FFT)</text>
+  <text x="380" y="84" text-anchor="middle" font-size="10" fill="#475569">offset 0, length n</text>
+  <line x1="330" y1="92" x2="210" y2="122" stroke="#475569" stroke-width="1.5"/>
+  <line x1="430" y1="92" x2="550" y2="122" stroke="#475569" stroke-width="1.5"/>
+  <rect x="90" y="122" width="240" height="42" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5" rx="4"/>
+  <text x="210" y="147" text-anchor="middle" font-size="11" font-weight="600">Left child: subtree(D00) (n/2)</text>
+  <rect x="430" y="122" width="240" height="42" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="1.5" rx="4"/>
+  <text x="550" y="147" text-anchor="middle" font-size="11" font-weight="600">Right child: subtree(D11) (n/2)</text>
+  <line x1="160" y1="164" x2="120" y2="196" stroke="#475569" stroke-width="1.2"/>
+  <line x1="260" y1="164" x2="300" y2="196" stroke="#475569" stroke-width="1.2"/>
+  <rect x="40" y="196" width="160" height="36" fill="#dcfce7" stroke="#16a34a" rx="4"/>
+  <text x="120" y="218" text-anchor="middle" font-size="11">Leaf: σ / √d</text>
+  <rect x="220" y="196" width="160" height="36" fill="#dcfce7" stroke="#16a34a" rx="4"/>
+  <text x="300" y="218" text-anchor="middle" font-size="11">Leaf: σ / √d</text>
+  <text x="550" y="218" text-anchor="middle" font-size="11" fill="#475569">Falcon-512: 5,120 doubles · Falcon-1024: 11,264 doubles</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" role="img" aria-label="Falcon-1024 Bit-Lengths by Depth">
+  <title>Falcon-1024 Bit-Lengths by Depth</title>
+  <desc>Measured vs spec Table 4.4.3 bit lengths across NTRUSolve recursion depths 0..10.</desc>
+  <rect width="760" height="380" fill="#ffffff"/>
+  <style>text{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;fill:#0f172a}</style>
+  <text x="380.0" y="26" text-anchor="middle" font-size="16" font-weight="700">Falcon-1024 NTRUSolve Bit-Lengths by Depth (30 keys vs spec §4.4.3)</text>
+  <rect x="70" y="52" width="650" height="280" fill="#f8fafc" stroke="#cbd5e1"/>
+  <line x1="70" y1="332.0" x2="720" y2="332.0" stroke="#e2e8f0"/>
+  <text x="62" y="336.0" text-anchor="end" font-size="10" fill="#475569">0</text>
+  <line x1="70" y1="276.0" x2="720" y2="276.0" stroke="#e2e8f0"/>
+  <text x="62" y="280.0" text-anchor="end" font-size="10" fill="#475569">2000</text>
+  <line x1="70" y1="220.0" x2="720" y2="220.0" stroke="#e2e8f0"/>
+  <text x="62" y="224.0" text-anchor="end" font-size="10" fill="#475569">4000</text>
+  <line x1="70" y1="164.0" x2="720" y2="164.0" stroke="#e2e8f0"/>
+  <text x="62" y="168.0" text-anchor="end" font-size="10" fill="#475569">6000</text>
+  <line x1="70" y1="108.0" x2="720" y2="108.0" stroke="#e2e8f0"/>
+  <text x="62" y="112.0" text-anchor="end" font-size="10" fill="#475569">8000</text>
+  <line x1="70" y1="52.0" x2="720" y2="52.0" stroke="#e2e8f0"/>
+  <text x="62" y="56.0" text-anchor="end" font-size="10" fill="#475569">10000</text>
+  <text x="70.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=0</text>
+  <text x="135.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=1</text>
+  <text x="200.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=2</text>
+  <text x="265.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=3</text>
+  <text x="330.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=4</text>
+  <text x="395.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=5</text>
+  <text x="460.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=6</text>
+  <text x="525.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=7</text>
+  <text x="590.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=8</text>
+  <text x="655.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=9</text>
+  <text x="720.0" y="348" text-anchor="middle" font-size="10" fill="#475569">d=10</text>
+  <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="70.0,331.9 135.0,331.7 200.0,331.3 265.0,330.6 330.0,329.1 395.0,326.3 460.0,320.8 525.0,309.8 590.0,287.9 655.0,244.1 720.0,156.3"/>
+  <polyline fill="none" stroke="#16a34a" stroke-width="2.5" points="70.0,331.4 135.0,330.9 200.0,329.8 265.0,327.7 330.0,323.5 395.0,315.2 460.0,298.7 525.0,265.9 590.0,200.3 655.0,68.6 720.0,155.9"/>
+  <polyline fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4" points="70.0,331.9 135.0,331.7 200.0,331.3 265.0,330.6 330.0,329.1 395.0,326.3 460.0,320.8 525.0,309.8 590.0,287.9 655.0,244.1 720.0,155.4"/>
+  <text x="82" y="72" font-size="11" fill="#2563eb">— measured max(f,g)</text>
+  <text x="230" y="72" font-size="11" fill="#16a34a">— measured max(F,G)</text>
+  <text x="380" y="72" font-size="11" fill="#dc2626">-- spec §4.4.3 max(f,g) (depth-10: 6307.52 vs 6275.60)</text>
+</svg>

@@ -1,0 +1,5 @@
+# tools/collect_results.py and tools/make_figures.py use Python 3 standard
+# library only (matplotlib is not installed on the reference build host, so
+# make_figures.py renders deterministic SVGs and a 1280x640 PNG directly).
+# Install matplotlib only if adding custom matplotlib plots:
+# matplotlib>=3.8

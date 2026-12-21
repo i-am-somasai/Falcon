@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="460" viewBox="0 0 860 460" role="img" aria-label="Falcon Benchmarks Ours vs Reference">
+  <title>Falcon Benchmarks Ours vs Reference</title>
+  <desc>Log-scale comparison of median latency for Falcon-512 and Falcon-1024.</desc>
+  <rect width="860" height="460" fill="#ffffff"/>
+  <style>text{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;fill:#0f172a}</style>
+  <text x="430.0" y="26" text-anchor="middle" font-size="16" font-weight="700">Benchmarks: Ours vs refs/falcon-impl (median ms, log scale)</text>
+  <text x="430.0" y="44" text-anchor="middle" font-size="11" fill="#475569">AMD Ryzen 5 5500U with Radeon Graphics, gcc (GCC) 16.2.0 -O2 -ffp-contract=off</text>
+  <rect x="175" y="56" width="575" height="356" fill="#f8fafc" stroke="#cbd5e1"/>
+  <line x1="175.0" y1="56" x2="175.0" y2="412" stroke="#e2e8f0"/>
+  <text x="175.0" y="430" text-anchor="middle" font-size="10" fill="#475569">0.01 ms</text>
+  <line x1="302.8" y1="56" x2="302.8" y2="412" stroke="#e2e8f0"/>
+  <text x="302.8" y="430" text-anchor="middle" font-size="10" fill="#475569">0.1 ms</text>
+  <line x1="430.6" y1="56" x2="430.6" y2="412" stroke="#e2e8f0"/>
+  <text x="430.6" y="430" text-anchor="middle" font-size="10" fill="#475569">1 ms</text>
+  <line x1="558.3" y1="56" x2="558.3" y2="412" stroke="#e2e8f0"/>
+  <text x="558.3" y="430" text-anchor="middle" font-size="10" fill="#475569">10 ms</text>
+  <line x1="686.1" y1="56" x2="686.1" y2="412" stroke="#e2e8f0"/>
+  <text x="686.1" y="430" text-anchor="middle" font-size="10" fill="#475569">100 ms</text>
+  <text x="167" y="78.1" text-anchor="end" font-size="11">keygen (512)</text>
+  <rect x="175" y="61.0" width="510.4" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="74.5" width="350.3" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="78.1" font-size="10" fill="#475569">98.685 vs 5.514 (17.90x)</text>
+  <text x="167" y="113.7" text-anchor="end" font-size="11">expand_sk (512)</text>
+  <rect x="175" y="96.6" width="158.8" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="110.1" width="120.0" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="113.7" font-size="10" fill="#475569">0.175 vs 0.087 (2.01x)</text>
+  <text x="167" y="149.3" text-anchor="end" font-size="11">sign_dyn (512)</text>
+  <rect x="175" y="132.2" width="209.9" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="145.7" width="181.4" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="149.3" font-size="10" fill="#475569">0.439 vs 0.263 (1.67x)</text>
+  <text x="167" y="184.9" text-anchor="end" font-size="11">sign_expanded (512)</text>
+  <rect x="175" y="167.8" width="178.8" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="181.3" width="152.1" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="184.9" font-size="10" fill="#475569">0.251 vs 0.155 (1.62x)</text>
+  <text x="167" y="220.5" text-anchor="end" font-size="11">verify (512)</text>
+  <rect x="175" y="203.4" width="72.6" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="216.9" width="61.0" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="220.5" font-size="10" fill="#475569">0.037 vs 0.030 (1.23x)</text>
+  <text x="167" y="256.1" text-anchor="end" font-size="11">keygen (1024)</text>
+  <rect x="175" y="239.0" width="541.2" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="252.5" width="409.2" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="256.1" font-size="10" fill="#475569">171.923 vs 15.952 (10.78x)</text>
+  <text x="167" y="291.7" text-anchor="end" font-size="11">expand_sk (1024)</text>
+  <rect x="175" y="274.6" width="200.4" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="288.1" width="161.6" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="291.7" font-size="10" fill="#475569">0.370 vs 0.184 (2.01x)</text>
+  <text x="167" y="327.3" text-anchor="end" font-size="11">sign_dyn (1024)</text>
+  <rect x="175" y="310.2" width="249.0" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="323.7" width="220.6" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="327.3" font-size="10" fill="#475569">0.889 vs 0.533 (1.67x)</text>
+  <text x="167" y="362.9" text-anchor="end" font-size="11">sign_expanded (1024)</text>
+  <rect x="175" y="345.8" width="216.5" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="359.3" width="193.4" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="362.9" font-size="10" fill="#475569">0.495 vs 0.326 (1.52x)</text>
+  <text x="167" y="398.5" text-anchor="end" font-size="11">verify (1024)</text>
+  <rect x="175" y="381.4" width="114.7" height="12.1" fill="#2563eb" rx="2"/>
+  <rect x="175" y="394.9" width="103.0" height="12.1" fill="#64748b" rx="2"/>
+  <text x="758" y="398.5" font-size="10" fill="#475569">0.079 vs 0.064 (1.23x)</text>
+  <rect x="175" y="438" width="12" height="10" fill="#2563eb"/>
+  <text x="193" y="447" font-size="11">Ours (C99)</text>
+  <rect x="285" y="438" width="12" height="10" fill="#64748b"/>
+  <text x="303" y="447" font-size="11">refs/falcon-impl</text>
+</svg>
