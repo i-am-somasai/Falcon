@@ -1,3 +1,10 @@
+commit: 0e850e18002120420cfe0713d8ed572ce7b9c57f
+status: 
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+date: 2026-12-21T09:28:49+05:30
+========================================
 === [1/5] Forbidden tokens check ===
 PASS: No forbidden tokens found.
 === [2/5] Skipped / disabled tests check ===
@@ -8,7 +15,7 @@ PASS: All declared functions (130) are defined.
 PASS: All internal functions have production callers or are allow-listed test hooks.
 === [5/5] gcov coverage check (>= 95% line coverage, zero 0% functions) ===
   aes256_ctr_drbg.c: 100.00% of 117 lines
-  bigint.c: 99.69% of 319 lines
+  bigint.c: 100.00% of 319 lines
   codec.c: 100.00% of 296 lines
   falcon.c: 99.12% of 226 lines
   ffldl.c: 100.00% of 69 lines
@@ -21,7 +28,7 @@ PASS: All internal functions have production callers or are allow-listed test ho
   sign.c: 100.00% of 130 lines
   verify.c: 100.00% of 21 lines
   zq.c: 100.00% of 124 lines
-Overall src/ line coverage: 2380/2389 (99.62%)
+Overall src/ line coverage: 2381/2389 (99.67%)
 PASS: Coverage meets >= 95% threshold with zero uncovered functions.
 === [6/6] Spec traceability check ===
 PASS: Traceability (with body/wrapper call verification) passed for 38/38 spec items -> docs/TRACEABILITY.md

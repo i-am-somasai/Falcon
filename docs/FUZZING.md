@@ -1,10 +1,11 @@
 # Fuzzing & Differential Verification
 
-Date: 2026-12-20
+Date: 2026-12-21
+Commit: `0e850e18002120420cfe0713d8ed572ce7b9c57f` (clean clone)
 Compiler: `gcc (GCC) 16.2.0` (`-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer`)
 CPU: `AMD Ryzen 5 5500U with Radeon Graphics`
 Seed: `0xd1b54a32d192ed03`
-Raw evidence: [stage_d_fuzz_10m.txt](evidence/stage_d_fuzz_10m.txt), [stage_d_diff_verify.txt](evidence/stage_d_diff_verify.txt)
+Raw evidence: [clean_clone/13_fuzz_full.txt](evidence/clean_clone/13_fuzz_full.txt), [clean_clone/12_diff_verify.txt](evidence/clean_clone/12_diff_verify.txt)
 
 ## Fuzzer Design
 
@@ -20,14 +21,14 @@ Because neither `libFuzzer` (`clang`) nor `AFL++` is installed in this environme
 
 | # | Target | Executions | Accepted | Elapsed (s) | Property Check | Result |
 |---:|---|---:|---:|---:|---|---|
-| 1 | `pk_decode` | `10,000,000` | `1,999,489` | `20.00` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
-| 2 | `sk_decode` | `10,000,000` | `18,407` | `564.17` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
-| 3 | `comp_decode` (minimal) | `10,000,000` | `4,217,205` | `80.01` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
-| 4 | `uncomp_decode` | `10,000,000` | `4,530,192` | `34.25` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
-| 5 | `sig_decode` | `10,000,000` | `2,992,578` | `36.47` | Canonical + unique encoding | **PASS (0 crashes)** |
-| 6 | `nist_unpack` | `10,000,000` | `2,970,166` | `48.75` | `pack(unpack(x)) == x` | **PASS (0 crashes)** |
-| 7 | `verify` | `10,000,000` | `9,017` | `311.02` | Reject mutated valid sig | **PASS (0 crashes)** |
-| 8 | `nist_open` | `10,000,000` | `2,601` | `561.59` | Reject mutated valid sm | **PASS (0 crashes)** |
+| 1 | `pk_decode` | `10,000,000` | `1,999,489` | `37.73` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
+| 2 | `sk_decode` | `10,000,000` | `18,407` | `575.67` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
+| 3 | `comp_decode` (minimal) | `10,000,000` | `4,217,205` | `75.06` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
+| 4 | `uncomp_decode` | `10,000,000` | `4,530,192` | `54.32` | `encode(decode(x)) == x` | **PASS (0 crashes)** |
+| 5 | `sig_decode` | `10,000,000` | `2,992,578` | `35.43` | Canonical + unique encoding | **PASS (0 crashes)** |
+| 6 | `nist_unpack` | `10,000,000` | `2,970,166` | `42.30` | `pack(unpack(x)) == x` | **PASS (0 crashes)** |
+| 7 | `verify` | `10,000,000` | `9,017` | `331.53` | Reject mutated valid sig | **PASS (0 crashes)** |
+| 8 | `nist_open` | `10,000,000` | `2,601` | `588.66` | Reject mutated valid sm | **PASS (0 crashes)** |
 
 **Total:** **`80,000,000` executions, `0` crashes, `0` ASan/UBSan reports, `0` hangs, `0` property failures.**
 

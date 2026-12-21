@@ -1,0 +1,14 @@
+commit: 0e850e18002120420cfe0713d8ed572ce7b9c57f
+status: 
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+date: 2026-12-21T09:53:05+05:30
+========================================
+PASS (fixed-count loop exit only): falcon_base_sampler_core (gcc -O0)
+PASS: falcon_approx_exp (gcc -O0) — zero conditional jumps
+PASS: falcon_base_sampler_core (gcc -O2) — zero conditional jumps
+PASS: falcon_approx_exp (gcc -O2) — zero conditional jumps
+PASS: falcon_base_sampler_core (gcc -O3) — zero conditional jumps
+PASS: falcon_approx_exp (gcc -O3) — zero conditional jumps
+=== CT ASM CHECK PASSED ===

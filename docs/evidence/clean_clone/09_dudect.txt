@@ -1,33 +1,35 @@
-commit: 8ddc88d8190db083ad8796002bc677b34c806440 + same-addr dudect fix
+commit: 0e850e18002120420cfe0713d8ed572ce7b9c57f
+status: 
 compiler: gcc (GCC) 16.2.0
 cpu: AMD Ryzen 5 5500U with Radeon Graphics
-pinned: taskset -c 0
-date: 2026-12-21T00:19:19+05:30
-cc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/dudect.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/dudect
+governor: performance
+date: 2026-12-21T09:34:34+05:30
+========================================
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -O2 -Iinclude -Isrc tests/dudect.c src/aes256_ctr_drbg.c src/bigint.c src/codec.c src/falcon.c src/ffldl.c src/fft.c src/gauss.c src/keygen.c src/prng.c src/rns.c src/shake256.c src/sign.c src/verify.c src/zq.c -lm -o build/dudect
 taskset -c 0 ./build/dudect
 dudect: N=1000000 measurements/run, 3 runs/target, strict |t|<4.5, pos_ctrl |t|>10.0
-  pos_ctrl_leaky_cmp         run 1 (N=1000000): max|t| = 110089.439 [PASS]
-  pos_ctrl_leaky_cmp         run 2 (N=1000000): max|t| = 166296.924 [PASS]
-  pos_ctrl_leaky_cmp         run 3 (N=1000000): max|t| = 109851.770 [PASS]
-  neg_ctrl_bs_rand_vs_rand   run 1 (N=1000000): max|t| =   0.391 [PASS]
-  neg_ctrl_bs_rand_vs_rand   run 2 (N=1000000): max|t| =   0.789 [PASS]
-  neg_ctrl_bs_rand_vs_rand   run 3 (N=1000000): max|t| =   0.940 [PASS]
-  base_sampler_zero_vs_rand  run 1 (N=1000000): max|t| =   0.508 [PASS]
-  base_sampler_zero_vs_rand  run 2 (N=1000000): max|t| =   1.455 [PASS]
-  base_sampler_zero_vs_rand  run 3 (N=1000000): max|t| =   0.982 [PASS]
-  base_sampler_ones_vs_rand  run 1 (N=1000000): max|t| =   0.463 [PASS]
-  base_sampler_ones_vs_rand  run 2 (N=1000000): max|t| =   2.227 [PASS]
-  base_sampler_ones_vs_rand  run 3 (N=1000000): max|t| =   1.177 [PASS]
-  approx_exp_fixed_vs_rand   run 1 (N=1000000): max|t| =   0.889 [PASS]
-  approx_exp_fixed_vs_rand   run 2 (N=1000000): max|t| =   0.983 [PASS]
-  approx_exp_fixed_vs_rand   run 3 (N=1000000): max|t| =   0.606 [PASS]
-  sk_encode_512_success      run 1 (N=1000000): max|t| =   1.918 [PASS]
-  sk_encode_512_success      run 2 (N=1000000): max|t| =   1.547 [PASS]
-  sk_encode_512_success      run 3 (N=1000000): max|t| =   0.919 [PASS]
-  sk_decode_512_success      run 1 (N=1000000): max|t| =   1.529 [PASS]
-  sk_decode_512_success      run 2 (N=1000000): max|t| =   1.339 [PASS]
-  sk_decode_512_success      run 3 (N=1000000): max|t| =   2.008 [PASS]
-  sampler_z_info             run 1 (N=1000000): max|t| =   1.102 [INFO]
-  sampler_z_info             run 2 (N=1000000): max|t| =   0.962 [INFO]
-  sampler_z_info             run 3 (N=1000000): max|t| =   1.269 [INFO]
+  pos_ctrl_leaky_cmp         run 1 (N=1000000): max|t| = 110284.421 [PASS]
+  pos_ctrl_leaky_cmp         run 2 (N=1000000): max|t| = 164157.467 [PASS]
+  pos_ctrl_leaky_cmp         run 3 (N=1000000): max|t| = 107676.420 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 1 (N=1000000): max|t| =   1.845 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 2 (N=1000000): max|t| =   1.541 [PASS]
+  neg_ctrl_bs_rand_vs_rand   run 3 (N=1000000): max|t| =   0.987 [PASS]
+  base_sampler_zero_vs_rand  run 1 (N=1000000): max|t| =   1.164 [PASS]
+  base_sampler_zero_vs_rand  run 2 (N=1000000): max|t| =   0.402 [PASS]
+  base_sampler_zero_vs_rand  run 3 (N=1000000): max|t| =   1.233 [PASS]
+  base_sampler_ones_vs_rand  run 1 (N=1000000): max|t| =   2.046 [PASS]
+  base_sampler_ones_vs_rand  run 2 (N=1000000): max|t| =   0.839 [PASS]
+  base_sampler_ones_vs_rand  run 3 (N=1000000): max|t| =   1.314 [PASS]
+  approx_exp_fixed_vs_rand   run 1 (N=1000000): max|t| =   0.698 [PASS]
+  approx_exp_fixed_vs_rand   run 2 (N=1000000): max|t| =   0.717 [PASS]
+  approx_exp_fixed_vs_rand   run 3 (N=1000000): max|t| =   0.472 [PASS]
+  sk_encode_512_success      run 1 (N=1000000): max|t| =   1.952 [PASS]
+  sk_encode_512_success      run 2 (N=1000000): max|t| =   0.733 [PASS]
+  sk_encode_512_success      run 3 (N=1000000): max|t| =   2.549 [PASS]
+  sk_decode_512_success      run 1 (N=1000000): max|t| =   1.459 [PASS]
+  sk_decode_512_success      run 2 (N=1000000): max|t| =   1.375 [PASS]
+  sk_decode_512_success      run 3 (N=1000000): max|t| =   1.842 [PASS]
+  sampler_z_info             run 1 (N=1000000): max|t| =   1.619 [INFO]
+  sampler_z_info             run 2 (N=1000000): max|t| =   1.637 [INFO]
+  sampler_z_info             run 3 (N=1000000): max|t| =   1.405 [INFO]
 sink=13866318967876594989

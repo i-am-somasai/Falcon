@@ -1,0 +1,19 @@
+commit: 0e850e18002120420cfe0713d8ed572ce7b9c57f
+status: 
+compiler: gcc (GCC) 16.2.0
+cpu: AMD Ryzen 5 5500U with Radeon Graphics
+governor: performance
+date: 2026-12-21T09:38:49+05:30
+========================================
+--- gcc -O0 ---
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+--- gcc -O1 ---
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+--- gcc -O2 ---
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+--- gcc -O3 ---
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon512-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
+KAT check refs/falcon-round3/falcon-round3/KAT/falcon1024-KAT.rsp: 100/100 verified | nonce_exact=100/100 | sm_valid=100/100 | sm_byte_exact=100/100
