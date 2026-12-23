@@ -200,8 +200,11 @@ flowchart LR
 
 ```bash
 git clone https://github.com/i-am-somasai/Falcon.git && cd Falcon
+./tools/fetch_refs.sh
 make test
 ```
+
+`./tools/fetch_refs.sh` requires `curl`, `unzip`, `sha256sum`, `git`, and network access.
 
 Full cross-platform setup (Ubuntu/Debian, Fedora, macOS, Windows WSL2) and troubleshooting are in [docs/REPRODUCE.md](docs/REPRODUCE.md).
 

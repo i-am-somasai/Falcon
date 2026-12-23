@@ -38,6 +38,8 @@ make fuzz-fast       # 800,000 execs (~21 s); use `make fuzz` for 80,000,000
 taskset -c 0 make dudect   # x86-64 Linux only
 ```
 
+`./tools/fetch_refs.sh` requires `curl`, `unzip`, `sha256sum`, `git`, and network access.
+
 ## Regenerating `results.json` and Figures
 
 ```bash
