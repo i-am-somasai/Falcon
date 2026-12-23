@@ -9,6 +9,7 @@ This repository implements **Falcon v1.2 (Round 3)** (`falcon.pdf`, 2020-10-01) 
 | [../README.md](../README.md) | Project overview, quick start, results summary, pipelines, troubleshooting |
 | [BACKGROUND.md](BACKGROUND.md) | Plain-English introduction to Falcon, formulas, and glossary |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module dependencies, data layouts, memory model, API flows |
+| [DESIGN.md](DESIGN.md) | Implementation choices, measured limits, constant-time notes, and spec discrepancies |
 | [API.md](API.md) | Complete reference for `include/falcon.h` (functions, macros, error codes) |
 | [RESULTS.md](RESULTS.md) | Full verification tables and figures generated from [data/results.json](data/results.json) |
 | [REPRODUCE.md](REPRODUCE.md) | Step-by-step replication across Linux, macOS, and Windows (WSL2) |

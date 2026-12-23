@@ -45,6 +45,8 @@ A complete, from-specification implementation of **Falcon v1.2 (Round 3)** (`fal
 15. [Project Statistics & FAQ](#project-statistics--faq)
 16. [Future Work, Contributing, License & Citation](#future-work-contributing-license--citation)
 
+See also: [Documentation Index](docs/README.md)
+
 ---
 
 ## What Falcon Is
