@@ -343,7 +343,7 @@ Ten discrepancies/observations found in `falcon.pdf` and the reference code are 
 - **Educational software only** — not audited, not hardened for production use.
 - **Not FN-DSA / FIPS 206 compliant** — implements Falcon v1.2 (Round 3).
 - **Keygen scratch & speed:** `FALCON_KEYGEN_TMP_SIZE(logn)` is `1,048,576 B` (512, **66.0×** `FALCON_TMPSIZE_KEYGEN(9) = 15,879 B`; HWM `451,620 B` = **28.4×**) and `1,572,864 B` (1024, **49.5×** `FALCON_TMPSIZE_KEYGEN(10) = 31,751 B`; HWM `791,916 B` = **24.9×**). Median keygen is `98.7 ms` (**17.90×** ref) and `171.9 ms` (**10.78×** ref).
-- **Pending CI platforms:** `clang-x86-64`, `arm64`, `libfuzzer`, and `static-analysis` (`cppcheck`, `clang-tidy`) are configured in [.github/workflows/ci.yml](.github/workflows/ci.yml); check the CI badge for live status.
+- **CI platforms:** `build-test-audit`, `test-params`, `fuzz-short`, `clang-x86-64`, `arm64`, `libfuzzer`, and `static-analysis` (`cppcheck`, `clang-tidy`) passed on `e5c9189` ([run #13](https://github.com/i-am-somasai/Falcon/actions/runs/51268136471)); check the CI badge for live status.
 
 ---
 

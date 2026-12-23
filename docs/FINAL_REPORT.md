@@ -21,7 +21,7 @@ Full manifest: **[EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md)**
 | **Polish Group A: FN-DSA wording, unified `FALCON_KEYGEN_TMP_SIZE`, ref scratch ratios, licenses** | `89e82fa` | **PASS** | [polish_a_gates.txt](evidence/polish_a_gates.txt) |
 | **Polish Group B: Body-verified `trace_check.py` (38/38) + dedicated Alg 5/6/12/16/17/18 tests** | `6b51b60` | **PASS** | [TRACEABILITY.md](TRACEABILITY.md), [polish_b_gates.txt](evidence/polish_b_gates.txt) |
 | **Polish Group C: `FALCON_ERR_SIZE` propagation, ASan scratch sweep, `sign.c` narrowing guard** | `8fbed55` | **PASS** | [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md), [polish_c_gates.txt](evidence/polish_c_gates.txt) |
-| **Polish Group D: CI `clang-x86-64`, `arm64`, `libfuzzer` (`tools/fuzz_libfuzzer.c`), `cppcheck` & `clang-tidy`** | `92da403` | **configured, pending CI** | [.github/workflows/ci.yml](../.github/workflows/ci.yml), [polish_d_gates.txt](evidence/polish_d_gates.txt) |
+| **Polish Group D: CI `clang-x86-64`, `arm64`, `libfuzzer` (`tools/fuzz_libfuzzer.c`), `cppcheck` & `clang-tidy`** | `92da403` | **PASS (`e5c9189`, run #13)** | [.github/workflows/ci.yml](../.github/workflows/ci.yml), [polish_d_gates.txt](evidence/polish_d_gates.txt), [Actions #51268136471](https://github.com/i-am-somasai/Falcon/actions/runs/51268136471) |
 | **Polish Group E: Branchless `trim_i8_encode` & fixed-address `dudect` buffers** | `8ddc88d`, `fae18c4` | **PASS** | [polish_e_sk_encode_spike.txt](evidence/dudect/polish_e_sk_encode_spike.txt), [polish_e_sk_encode_bss_alias.txt](evidence/dudect/polish_e_sk_encode_bss_alias.txt) |
 | **Release Fix Pass: `CC` default, x86-64 `dudect` guard, sensitivity logs, `logn=3..6` sweep, `bigint.c` 100%, full 17-log clean clone** | `0e850e1` | **PASS** | [EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md), [clean_clone/](evidence/clean_clone/) (`00`..`16`) |
 
@@ -60,9 +60,9 @@ Full manifest: **[EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md)**
     - Reintroduced early-exit `trim_i8_encode` (class 0 out-of-range at coeff 0): `max|t| = 392,004.840–432,812.643` **[FLAGGED]** ([sensitivity_early_exit_encode.txt](evidence/dudect/sensitivity_early_exit_encode.txt))
   - `tools/check_ct_asm.sh` (x86-64 `gcc 16.2.0`): `falcon_base_sampler_core` zero conditional jumps at `-O2`/`-O3`; `falcon_approx_exp` zero conditional jumps at `-O0`/`-O2`/`-O3` ([16_ct_asm.txt](evidence/clean_clone/16_ct_asm.txt)).
 
-## Unresolved Issues, Pending CI & Honest Limits
+## Unresolved Issues, CI & Honest Limits
 
-1. **Pending CI jobs (not available locally):** `clang-x86-64`, `arm64` (`ubuntu-24.04-arm`), `libfuzzer`, and `static-analysis` (`cppcheck`, `clang-tidy`) are **configured, pending CI** in [.github/workflows/ci.yml](../.github/workflows/ci.yml) (none of them run `gcov`/`audit`).
+1. **CI jobs (not available locally):** Passed on GitHub Actions for merge commit `e5c9189` ([run #13 / `51268136471`](https://github.com/i-am-somasai/Falcon/actions/runs/51268136471)): `clang-x86-64` (`1m 29s`), `arm64` (`ubuntu-24.04-arm`, `5m 09s`), `libfuzzer` (`50s`), and `static-analysis` (`cppcheck`, `clang-tidy`, `40s`) — plus `build-test-audit` (`3m 40s`), `test-params` (`20s`), and `fuzz-short` (`28s`). None of the four extra jobs run `gcov`/`audit`.
 2. **Byte-exact keygen:** Out of scope (`refs/falcon-impl/keygen.c` uses `gauss_1024_12289[]` CDF table rather than spec eq. (3.29)).
 3. **Keygen scratch & speed vs reference:** Caller scratch macro `FALCON_KEYGEN_TMP_SIZE(logn)` is **`1,048,576 B`** (512, **66.0×** `FALCON_TMPSIZE_KEYGEN(9) = 15,879 B`; measured HWM `451,620 B` = **28.4×**) and **`1,572,864 B`** (1024, **49.5×** `FALCON_TMPSIZE_KEYGEN(10) = 31,751 B`; measured HWM `791,916 B` = **24.9×**). (`falcon-sign.info` lists `14,336 B` / `28,672 B` excluding `(3 << logn) + 7`.) Median keygen time is `97.6 ms` (512, `18.2×` ref) and `170.3 ms` (1024, `10.7×` ref). See [BENCHMARKS.md](BENCHMARKS.md).
 4. **Remaining 8 uncovered defensive lines (out of 2,389 on `0e850e1`; 2,391 on `8ba4105`):** Justified line-by-line in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) (`falcon.c` 2, `keygen.c` 6).
