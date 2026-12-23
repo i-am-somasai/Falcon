@@ -17,7 +17,7 @@ SAN_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(TESTS))
 SAN_LONG_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/%_san,$(LONG_TESTS))
 COV_BINS  := $(patsubst tests/%.c,$(BUILD_DIR)/cov/%,$(TESTS))
 
-.PHONY: all help test test-long test-params interop bench dudect fuzz fuzz-fast diff-verify example docs docs-check san san-long cov-run cov-run-fast audit audit-fast clean
+.PHONY: all help check-refs check-refs-impl test test-long test-params interop bench dudect fuzz fuzz-fast diff-verify example docs docs-check san san-long cov-run cov-run-fast audit audit-fast clean
 
 help:
 	@echo "Falcon C99 targets:"
@@ -52,7 +52,13 @@ $(BUILD_DIR)/%: tests/%.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUIL
 $(BUILD_DIR)/%_san: tests/%.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) $(SANFLAGS) $< $(SRC) $(LDFLAGS) -o $@
 
-test: $(TEST_BINS)
+check-refs:
+	@test -d refs/falcon-round3 || { echo "refs/ missing - run ./tools/fetch_refs.sh" >&2; exit 1; }
+
+check-refs-impl:
+	@test -d $(REF_DIR) || { echo "refs/ missing - run ./tools/fetch_refs.sh" >&2; exit 1; }
+
+test: check-refs $(TEST_BINS)
 	@for bin in $(TEST_BINS); do \
 		echo "--- Running $$bin ---"; \
 		./$$bin || exit 1; \
@@ -75,13 +81,13 @@ REF_SRC := $(REF_DIR)/codec.c $(REF_DIR)/common.c $(REF_DIR)/falcon.c $(REF_DIR)
            $(REF_DIR)/fpr.c $(REF_DIR)/keygen.c $(REF_DIR)/rng.c $(REF_DIR)/shake.c \
            $(REF_DIR)/sign.c $(REF_DIR)/vrfy.c
 
-interop: tools/ref_tool.c tools/kat_interop.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+interop: check-refs check-refs-impl tools/ref_tool.c tools/kat_interop.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) -O2 -I$(REF_DIR) tools/ref_tool.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_tool
 	$(CC) $(CFLAGS) tools/kat_interop.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/kat_interop
 	@chmod +x tools/run_interop.sh
 	@./tools/run_interop.sh
 
-bench: tests/bench.c tools/ref_bench.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+bench: check-refs-impl tests/bench.c tools/ref_bench.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) tests/bench.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/bench
 	$(CC) -O2 -ffp-contract=off -I$(REF_DIR) tools/ref_bench.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_bench
 	@echo "=== Our Implementation (gcc -O2 -ffp-contract=off) ==="
@@ -126,7 +132,7 @@ fuzz: tools/fuzz_falcon.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUIL
 	done; \
 	test $$fail -eq 0
 
-diff-verify: tools/diff_verify.c tools/ref_tool.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
+diff-verify: check-refs-impl tools/diff_verify.c tools/ref_tool.c $(SRC) include/falcon.h src/falcon_internal.h | $(BUILD_DIR)
 	$(CC) -O2 -I$(REF_DIR) tools/ref_tool.c $(REF_SRC) $(LDFLAGS) -o $(BUILD_DIR)/ref_tool
 	$(CC) $(CFLAGS) tools/diff_verify.c $(SRC) $(LDFLAGS) -o $(BUILD_DIR)/diff_verify
 	@mkdir -p $(BUILD_DIR)/diff_tmp
@@ -138,7 +144,7 @@ diff-verify: tools/diff_verify.c tools/ref_tool.c $(SRC) include/falcon.h src/fa
 	./$(BUILD_DIR)/diff_verify compare $(BUILD_DIR)/diff_tmp/o10.bin $(BUILD_DIR)/diff_tmp/r10.bin 200000
 	@rm -rf $(BUILD_DIR)/diff_tmp
 
-san: $(SAN_BINS)
+san: check-refs $(SAN_BINS)
 	@for bin in $(SAN_BINS); do \
 		echo "--- Running $$bin (ASan+UBSan) ---"; \
 		./$$bin || exit 1; \
@@ -150,7 +156,7 @@ san-long: $(SAN_LONG_BINS)
 		./$$bin || exit 1; \
 	done
 
-cov-run: | $(BUILD_DIR)/cov
+cov-run: check-refs | $(BUILD_DIR)/cov
 	@set -e; \
 	objs=""; \
 	for s in $(SRC); do \
@@ -164,7 +170,7 @@ cov-run: | $(BUILD_DIR)/cov
 		./$(BUILD_DIR)/cov/$$tbase; \
 	done
 
-cov-run-fast: | $(BUILD_DIR)/cov
+cov-run-fast: check-refs | $(BUILD_DIR)/cov
 	@set -e; \
 	objs=""; \
 	for s in $(SRC); do \
@@ -183,11 +189,11 @@ cov-run-fast: | $(BUILD_DIR)/cov
 		./$(BUILD_DIR)/cov/$$tbase; \
 	done
 
-audit:
+audit: check-refs
 	@chmod +x tools/audit.sh
 	@./tools/audit.sh
 
-audit-fast:
+audit-fast: check-refs
 	@chmod +x tools/audit.sh
 	@AUDIT_FAST=1 ./tools/audit.sh
 
