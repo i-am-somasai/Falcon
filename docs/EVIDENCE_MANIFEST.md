@@ -2,7 +2,7 @@
 
 Every release claim maps directly to a raw log file beginning with `git rev-parse HEAD`, `git status --porcelain`, compiler version, CPU model, governor, and timestamp.
 
-Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; compiler: `gcc (GCC) 16.2.0`; CPU: `AMD Ryzen 5 5500U with Radeon Graphics`). Library code in `src/` and `include/` is **byte-identical** to `0e850e1` (`git diff --stat 0e850e1..HEAD -- src include` is empty).
+Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; compiler: `gcc (GCC) 16.2.0`; CPU: `AMD Ryzen 5 5500U with Radeon Graphics`). Library code in `src/` and `include/` matches `0e850e1` except commit `8ba4105`, which changed 3 files in `src/` (`aes256_ctr_drbg.c`, `falcon.c`, `keygen.c`: cppcheck cleanups; `make test`, `make san`, `make test-long` and `make interop` pass on it). `git diff --stat 0e850e1..HEAD -- src include`: `3 files changed, 11 insertions(+), 6 deletions(-)`.
 
 | Claim | Raw Log File | Commit | Result |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`
 | Reduced-degree API (`logn=3..8`, `-DFALCON_TEST_PARAMS`) | [clean_clone/05_test_params.txt](evidence/clean_clone/05_test_params.txt) | `0e850e1` | **PASS** |
 | Round-3 KATs (200/200 byte-exact `sm`) & bidir ref interop (400/400 + cross-keygen) | [clean_clone/06_interop.txt](evidence/clean_clone/06_interop.txt) | `0e850e1` | **PASS** |
 | Full audit (`130/130` defined, strict callers, `2381/2389 = 99.67%`, 12/14 at 100%, 38/38 trace) | [clean_clone/07_audit_full.txt](evidence/clean_clone/07_audit_full.txt) | `0e850e1` | **PASS** |
+| Re-run full audit after `8ba4105` (`130/130` defined, strict callers, `2383/2391 = 99.67%`, `falcon.c` 226/228, 12/14 at 100%, 38/38 trace) | [audit_8ba4105.txt](evidence/audit_8ba4105.txt) | `8ba4105` | **PASS** |
 | Same-machine benchmarks vs `refs/falcon-impl` (`make bench`) | [clean_clone/08_bench.txt](evidence/clean_clone/08_bench.txt) | `0e850e1` | **PASS** |
 | Constant-time `dudect` (core 0, `N = 1,000,000 × 3`, strict `|t| < 4.5`) | [clean_clone/09_dudect.txt](evidence/clean_clone/09_dudect.txt) | `0e850e1` | **PASS** |
 | Reproducibility matrix (`gcc -O0/-O1/-O2/-O3`, 200/200 byte-exact `sm`) | [clean_clone/10_repro_matrix.txt](evidence/clean_clone/10_repro_matrix.txt) | `0e850e1` | **PASS** |
@@ -31,7 +32,7 @@ Verified clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`
 
 ## Final Documentation & Repository Polish Verification
 
-Docs/tooling commit **`46cbe3f82e0c74f23a84c171b47c81a57241b9a5`** (library code in `src/` and `include/` remains byte-identical to `0e850e18002120420cfe0713d8ed572ce7b9c57f`; `git diff --stat 0e850e1..HEAD -- src include` is empty).
+Docs/tooling commit **`46cbe3f82e0c74f23a84c171b47c81a57241b9a5`** (at `46cbe3f`, `src/` and `include/` matched `0e850e18002120420cfe0713d8ed572ce7b9c57f`; subsequent commit `8ba4105` changed 3 files in `src/`: `aes256_ctr_drbg.c`, `falcon.c`, `keygen.c` — cppcheck cleanups; `make test`, `make san`, `make test-long` and `make interop` pass on it; `git diff --stat 0e850e1..HEAD -- src include`: `3 files changed, 11 insertions(+), 6 deletions(-)`).
 
 - Local full `make audit` on `46cbe3f`: **PASS** (`5m31s`; `130/130` defined, strict callers PASS, `2381/2389 = 99.67%`, `12/14` files at `100.00%`, `38/38` traceability).
 - Fresh clean clone (`git clone --local --no-hardlinks --branch final-polish`, `gcc (GCC) 16.2.0`, `status:` empty) on `46cbe3f`:

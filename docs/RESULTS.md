@@ -25,6 +25,8 @@ All numbers in this document come directly from [data/results.json](data/results
 
 Overall: **`2,381 / 2,389` (`99.67%`)**, **12/14 files at `100.00%`**, `130/130` declared functions defined, `38/38` body-verified spec traceability items ([07_audit_full.txt](evidence/clean_clone/07_audit_full.txt)).
 
+Re-run on `8ba4105` ([audit_8ba4105.txt](evidence/audit_8ba4105.txt)): **`2,383 / 2,391` (`99.67%`)**, **12/14 files at `100.00%`** (`falcon.c`: `99.12%` of `228` lines; `keygen.c`: `98.33%` of `360` lines), `130/130` defined, `38/38` traceability.
+
 ## Benchmarks (`make bench`)
 
 ![Benchmark comparison between our C99 implementation and refs/falcon-impl on log scale](images/benchmarks.svg)

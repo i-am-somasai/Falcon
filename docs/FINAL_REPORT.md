@@ -40,7 +40,7 @@ Full manifest: **[EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md)**
   - `[2/6]` Skipped/disabled tests: **PASS**
   - `[3/6]` Undefined symbol & declared-function check: **PASS (`130/130` defined)**
   - `[4/6]` Strict caller check (`AUDIT_STRICT_CALLERS=1`): **PASS (0 pending callers, 7 justified hooks)**
-  - `[5/6]` `gcov` line coverage: **`2381/2389 (99.67%)`** — **12/14 files at `100.00%`**, **only 8 defensive lines across 2 files (`falcon.c` 2, `keygen.c` 6)**, zero 0% functions
+  - `[5/6]` `gcov` line coverage: **`2381/2389 (99.67%)`** — **12/14 files at `100.00%`**, **only 8 defensive lines across 2 files (`falcon.c` 2, `keygen.c` 6)**, zero 0% functions (re-run on `8ba4105`: **`2383/2391 (99.67%)`**, `falcon.c` `226/228` lines, `130/130` defined, `38/38` trace; see [audit_8ba4105.txt](evidence/audit_8ba4105.txt))
   - `[6/6]` Body/wrapper-verified spec traceability (`tools/trace_check.py`): **PASS (`38/38` spec items)**
 - **Fuzzing & differential verification:**
   - `make diff-verify`: **200,000/200,000** agree (512) and **200,000/200,000** agree (1024), **0 disagreements** vs `refs/falcon-impl` ([12_diff_verify.txt](evidence/clean_clone/12_diff_verify.txt)).
@@ -65,7 +65,7 @@ Full manifest: **[EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md)**
 1. **Pending CI jobs (not available locally):** `clang-x86-64`, `arm64` (`ubuntu-24.04-arm`), `libfuzzer`, and `static-analysis` (`cppcheck`, `clang-tidy`) are **configured, pending CI** in [.github/workflows/ci.yml](../.github/workflows/ci.yml) (none of them run `gcov`/`audit`).
 2. **Byte-exact keygen:** Out of scope (`refs/falcon-impl/keygen.c` uses `gauss_1024_12289[]` CDF table rather than spec eq. (3.29)).
 3. **Keygen scratch & speed vs reference:** Caller scratch macro `FALCON_KEYGEN_TMP_SIZE(logn)` is **`1,048,576 B`** (512, **66.0×** `FALCON_TMPSIZE_KEYGEN(9) = 15,879 B`; measured HWM `451,620 B` = **28.4×**) and **`1,572,864 B`** (1024, **49.5×** `FALCON_TMPSIZE_KEYGEN(10) = 31,751 B`; measured HWM `791,916 B` = **24.9×**). (`falcon-sign.info` lists `14,336 B` / `28,672 B` excluding `(3 << logn) + 7`.) Median keygen time is `97.6 ms` (512, `18.2×` ref) and `170.3 ms` (1024, `10.7×` ref). See [BENCHMARKS.md](BENCHMARKS.md).
-4. **Remaining 8 uncovered defensive lines (out of 2,389):** Justified line-by-line in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) (`falcon.c` 2, `keygen.c` 6).
+4. **Remaining 8 uncovered defensive lines (out of 2,389 on `0e850e1`; 2,391 on `8ba4105`):** Justified line-by-line in [STATIC_ANALYSIS.md](STATIC_ANALYSIS.md) (`falcon.c` 2, `keygen.c` 6).
 5. **Spec discrepancies observed:** 10 documented items in [DESIGN.md](DESIGN.md).
 6. **Non-constant-time components:** `HashToPoint`, `BerExp`, `SamplerZ`, `keygen`, `verify`, public decoders, and hardware FP latency are explicitly documented as **not** constant-time in [SECURITY.md](SECURITY.md) and [DESIGN.md](DESIGN.md).
 7. **Uncompressed `cc=10` signatures:** Decode-only in the public API (`falcon_verify`); `falcon_sign` always emits compressed `cc=01` signatures.

@@ -39,9 +39,9 @@ Result: **0 findings** across all 14 source files.
 
 `src/aes256_ctr_drbg.c`, `src/bigint.c`, `src/codec.c`, `src/ffldl.c`, `src/fft.c`, `src/gauss.c`, `src/prng.c`, `src/rns.c`, `src/shake256.c`, `src/sign.c`, `src/verify.c`, and `src/zq.c` are all at **100.00%** line coverage (**12/14 files**).
 
-Only **8 defensive lines** remain uncovered across **2 files** (`2381/2389 = 99.67%`):
+Only **8 defensive lines** remain uncovered across **2 files** (`2381/2389 = 99.67%` on `0e850e1`; `2383/2391 = 99.67%` on `8ba4105`, [audit_8ba4105.txt](evidence/audit_8ba4105.txt)):
 
-### `src/falcon.c` (224/226 = 99.12%)
+### `src/falcon.c` (224/226 = 99.12% on `0e850e1`; 226/228 = 99.12% on `8ba4105`)
 - Line `198`: `falcon_memzero(esk, sizeof(*esk));` — defensive wipe if `falcon_ffldl_expand_sk` fails after `falcon_sk_decode` has already succeeded and verified `f` is invertible mod `q` (mathematically unreachable for valid secret keys; retained as defense-in-depth).
 - Line `400`: `return rc;` — defensive error return if `falcon_sign_dyn` fails after `falcon_sk_decode` succeeded (mathematically unreachable for valid secret keys; retained as defense-in-depth).
 

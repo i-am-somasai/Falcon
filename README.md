@@ -19,7 +19,7 @@ A complete, from-specification implementation of **Falcon v1.2 (Round 3)** (`fal
 | Bidirectional ref interop | **`400 / 400`** verified + cross-keygen (512 & 1024) | [06_interop.txt](docs/evidence/clean_clone/06_interop.txt) |
 | Differential verification | **`400,000 / 400,000` agree, `0` disagreements** | [12_diff_verify.txt](docs/evidence/clean_clone/12_diff_verify.txt) |
 | Mutational fuzzing (ASan+UBSan) | **`80,000,000` executions, `0` crashes / failures** | [13_fuzz_full.txt](docs/evidence/clean_clone/13_fuzz_full.txt) |
-| `gcov` line coverage (`make audit`) | **`2,381 / 2,389` (`99.67%`)**, 12/14 files at `100.00%` | [07_audit_full.txt](docs/evidence/clean_clone/07_audit_full.txt) |
+| `gcov` line coverage (`make audit`) | **`2,381 / 2,389` (`99.67%`)**, 12/14 files at `100.00%` (`8ba4105`: **`2,383 / 2,391`**, `99.67%`) | [07_audit_full.txt](docs/evidence/clean_clone/07_audit_full.txt), [audit_8ba4105.txt](docs/evidence/audit_8ba4105.txt) |
 | Spec traceability (`trace_check.py`) | **`38 / 38`** body/wrapper-verified spec items | [docs/TRACEABILITY.md](docs/TRACEABILITY.md) |
 | Memory safety (ASan/UBSan + Valgrind) | **`0` errors, `0` bytes leaked** | [03_san.txt](docs/evidence/clean_clone/03_san.txt), [11_valgrind.txt](docs/evidence/clean_clone/11_valgrind.txt) |
 | `dudect` timing (x86-64, core 0) | **All strict targets `< 4.5`** (`N = 1M × 3`) | [09_dudect.txt](docs/evidence/clean_clone/09_dudect.txt) |
@@ -317,7 +317,7 @@ Measured by the Falcon team on **Intel Core i5-8259U at 2.3 GHz (TurboBoost disa
 
 ## Verify Our Claims Yourself
 
-Every claim maps to a provenance-stamped raw log in [docs/EVIDENCE_MANIFEST.md](docs/EVIDENCE_MANIFEST.md) (all 17 logs from clean clone of **`0e850e1`**, `src/` and `include/` byte-identical to `0e850e1`). Fuzzing uses a **seeded, non-coverage-guided mutational fuzzer** under ASan+UBSan (`make fuzz`). CT disassembly checks cover **x86-64 with `gcc 16.2.0`** (`tools/check_ct_asm.sh`).
+Every claim maps to a provenance-stamped raw log in [docs/EVIDENCE_MANIFEST.md](docs/EVIDENCE_MANIFEST.md) (all 17 logs from clean clone of **`0e850e1`**; `src/` and `include/` match `0e850e1` except commit `8ba4105`, which changed 3 files in `src/`: `aes256_ctr_drbg.c`, `falcon.c`, `keygen.c` — cppcheck cleanups; `make test`, `make san`, `make test-long` and `make interop` pass on it). Fuzzing uses a **seeded, non-coverage-guided mutational fuzzer** under ASan+UBSan (`make fuzz`). CT disassembly checks cover **x86-64 with `gcc 16.2.0`** (`tools/check_ct_asm.sh`).
 
 ---
 
