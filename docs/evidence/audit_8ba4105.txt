@@ -1,0 +1,28 @@
+=== [1/5] Forbidden tokens check ===
+PASS: No forbidden tokens found.
+=== [2/5] Skipped / disabled tests check ===
+PASS: No skipped or disabled tests found.
+=== [3/5] Undefined symbol & declared-function check ===
+PASS: All declared functions (130) are defined.
+=== [4/5] Caller check (production callers vs test hooks / pending higher layers) ===
+PASS: All internal functions have production callers or are allow-listed test hooks.
+=== [5/5] gcov coverage check (>= 95% line coverage, zero 0% functions) ===
+  aes256_ctr_drbg.c: 100.00% of 117 lines
+  bigint.c: 100.00% of 319 lines
+  codec.c: 100.00% of 296 lines
+  falcon.c: 99.12% of 228 lines
+  ffldl.c: 100.00% of 69 lines
+  fft.c: 100.00% of 203 lines
+  gauss.c: 100.00% of 116 lines
+  keygen.c: 98.33% of 360 lines
+  prng.c: 100.00% of 79 lines
+  rns.c: 100.00% of 239 lines
+  shake256.c: 100.00% of 90 lines
+  sign.c: 100.00% of 130 lines
+  verify.c: 100.00% of 21 lines
+  zq.c: 100.00% of 124 lines
+Overall src/ line coverage: 2383/2391 (99.67%)
+PASS: Coverage meets >= 95% threshold with zero uncovered functions.
+=== [6/6] Spec traceability check ===
+PASS: Traceability (with body/wrapper call verification) passed for 38/38 spec items -> docs/TRACEABILITY.md
+=== AUDIT PASSED ===
