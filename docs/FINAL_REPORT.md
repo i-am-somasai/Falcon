@@ -1,7 +1,7 @@
 # Falcon C99 — Final Verification Report
 
 Date: 2026-12-21
-Final clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; `HEAD` adds only documentation and raw evidence logs — zero `src/` or `tests/` changes after `0e850e1`).
+Final clean-clone source commit: **`0e850e18002120420cfe0713d8ed572ce7b9c57f`** (`status:` empty on all 17 clean-clone logs; `src/` and `include/` match `0e850e1` except commit `8ba4105`, which changed 3 files in `src/`: `aes256_ctr_drbg.c`, `falcon.c`, `keygen.c` — cppcheck cleanups).
 Compiler: `gcc (GCC) 16.2.0` (`-std=c99 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off`)
 CPU: `AMD Ryzen 5 5500U with Radeon Graphics` (governor: `performance`)
 Full manifest: **[EVIDENCE_MANIFEST.md](EVIDENCE_MANIFEST.md)**
